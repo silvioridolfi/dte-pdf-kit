@@ -135,7 +135,7 @@ PdfPage({
   orientation?: 'portrait' | 'landscape',   // default 'portrait'
   headerTitle?: string,                      // default 'Dirección de Tecnología Educativa'
   headerSubtitle?: string,                   // default 'Prácticas Educativas en Ambientes de Trabajo'
-  header?: 'always' | 'afterFirstPage' | 'never',   // default 'always'
+  header?: 'always' | 'afterFirstPage' | 'never' | 'firstPageOnly',   // default 'always'
   footerText?: string,                       // sin default -- ver abajo
 })
 ```
@@ -144,12 +144,23 @@ PdfPage({
 propio nombre de dirección/programa en la banda del header sin tocar
 el degradé, el logo ni la estructura.
 
-`header` controla cuándo aparece la banda fina: `"always"` (default)
-en todas las hojas, `"afterFirstPage"` a partir de la segunda, o
-`"never"`. Un informe que arranca con `ReportHero` usa
-`"afterFirstPage"` -- la primera hoja ya tiene su propia banda grande,
-y de la segunda en adelante (si la tabla no entra en una sola hoja)
-vuelve la banda fina como encabezado de continuación.
+`header` controla cuándo aparece la banda fina:
+
+- `"always"` (default): en todas las hojas.
+- `"afterFirstPage"`: a partir de la segunda. Un informe que arranca
+  con `ReportHero` usa este modo -- la primera hoja ya tiene su propia
+  banda grande, y de la segunda en adelante (si la tabla no entra en
+  una sola hoja) vuelve la banda fina como encabezado de continuación.
+  El margen superior de la hoja 1 achica a 17mm (sin la barra no hace
+  falta reservarle los 29mm de siempre); las hojas 2+ siguen en 29mm.
+- `"never"`: sin banda en ninguna hoja, pero reservando igual los
+  29mm de margen superior en todas (para quien quiera ese aire sin la
+  banda).
+- `"firstPageOnly"`: sin banda en NINGUNA hoja (ni la 1 ni las
+  siguientes) y con el margen superior chico (17mm) también en
+  todas -- para un informe con `ReportHero` que no necesita la banda
+  fina de continuación en absoluto (ni siquiera a partir de la hoja
+  2), a diferencia de `"afterFirstPage"`.
 
 `footerText` cambia el pie institucional: sin pasarlo, el pie queda
 como siempre (logo centrado + numeración). Con un valor, el pie pasa

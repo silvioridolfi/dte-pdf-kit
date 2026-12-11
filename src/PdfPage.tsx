@@ -245,10 +245,15 @@ function Footer({ logoWidth, footerText }: { logoWidth: number; footerText?: str
  * como siempre) en todas las hojas, `"afterFirstPage"` a partir de la
  * segunda (para un informe que arranca con `ReportHero`, que ya trae
  * su propia banda grande en la primera hoja -- no hace falta la fina
- * encima), o `"never"`. `"afterFirstPage"` usa `ContinuationHeaderBand`
- * (ver ahí el porqué de la imagen en vez de SVG): en la página 1 no se
- * renderiza nada -- ni el fondo ni el texto quedan en el PDF, no es
- * solo un tapado visual.
+ * encima), `"never"` (sin banda, pero reservando igual el margen
+ * superior grande en todas las hojas -- para quien quiera ese aire
+ * sin la banda), o `"firstPageOnly"` (sin banda en NINGUNA hoja, con
+ * el margen superior chico -- `firstPageTopNoHeader`, 17mm -- también
+ * en todas, sin el `ContinuationTopSpacer` que repone el margen
+ * grande cuando sí hay banda). `"afterFirstPage"` usa
+ * `ContinuationHeaderBand` (ver ahí el porqué de la imagen en vez de
+ * SVG): en la página 1 no se renderiza nada -- ni el fondo ni el
+ * texto quedan en el PDF, no es solo un tapado visual.
  *
  * `footerText` (opcional) cambia el pie institucional: con un valor,
  * el pie pasa a ser texto a la izquierda + logo y numeración a la
@@ -268,18 +273,19 @@ export function PdfPage({
   orientation?: 'portrait' | 'landscape'
   headerTitle?: string
   headerSubtitle?: string
-  header?: 'always' | 'afterFirstPage' | 'never'
+  header?: 'always' | 'afterFirstPage' | 'never' | 'firstPageOnly'
   footerText?: string
 }) {
   const bandWidth = contentWidth(orientation)
   const logoWidth = footer.logoHeight * FOOTER_LOGO_RATIO
   const bandDataUrl = orientation === 'landscape' ? HEADER_BAND_LANDSCAPE_DATA_URL : HEADER_BAND_PORTRAIT_DATA_URL
+  const usesCompactTop = headerMode === 'afterFirstPage' || headerMode === 'firstPageOnly'
 
   return (
     <Page
       size="A4"
       orientation={orientation}
-      style={headerMode === 'afterFirstPage' ? [styles.page, styles.pageFirstPageNoHeader] : styles.page}
+      style={usesCompactTop ? [styles.page, styles.pageFirstPageNoHeader] : styles.page}
     >
       {headerMode === 'always' && (
         <View style={styles.headerFixed} fixed>

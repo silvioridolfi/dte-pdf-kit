@@ -4,6 +4,18 @@ Formato libre, en español rioplatense, un bloque por versión (tag en
 GitHub). No sigue semver estricto -- el paquete es de uso interno,
 instalado por SHA o tag fijo.
 
+## v0.5.5
+
+- `PdfPage`: nuevo valor `header="firstPageOnly"` -- sin la barra
+  fina en NINGUNA hoja (ni la 1 ni las siguientes) y con el margen
+  superior chico (17mm, `pageMargins.firstPageTopNoHeader`) también
+  en todas, sin el `ContinuationTopSpacer` que `"afterFirstPage"` usa
+  para reponer el margen grande en las hojas 2+ (acá no hace falta
+  reponer nada, nunca hubo barra que compensar). Pedido por la Agenda
+  Territorial para informes con `ReportHero` que no necesitan la
+  banda fina de continuación en absoluto. `"always"`, `"afterFirstPage"`
+  y `"never"` no cambian.
+
 ## v0.5.4
 
 - **Importante, rompía el build de cualquier app que lo consuma
