@@ -26,6 +26,14 @@ instalado por SHA o tag fijo.
   - `TableOfContents` recibe la hoja de cada sección ya calculada:
     `@react-pdf/renderer` no permite referenciar la hoja de otro
     elemento desde un `render`.
+- **Corrección en `wrapText`:** cuando el texto no entraba en
+  `maxLines` líneas, la última línea se cortaba en silencio, sin "…"
+  (devolvía `truncated: true` pero las palabras sobrantes no se
+  sumaban a la última línea antes de ajustarla, así que `fitText` no
+  tenía nada que recortar). Ahora termina en "…". Afecta a lo que
+  usa `wrapText`: el `detail` de `KpiCard`, el título de `ChartCard`
+  y los rótulos de `BarChart`, solo cuando el texto es más largo que
+  las líneas permitidas; un texto que entra no cambia.
 - Tokens nuevos: `presentation` (márgenes de hoja completa, radio y
   padding de tarjetas, tamaños `display*` para cifras y títulos
   grandes). Helpers exportados: `pageSize`, `fitFontSize`,

@@ -172,8 +172,12 @@ export function wrapText(
   const truncated = forcedTruncation || wordsLeftOver || current !== ''
   if ((wordsLeftOver || current !== '') && lines.length > 0) {
     const lastIndex = lines.length - 1
-    const extra = current ? ` ${current}` : ''
-    const { text: fitted } = fitText(`${lines[lastIndex]}${extra}`, maxWidth, style)
+    // Todo lo que no entró (la línea en curso y las palabras que ni se
+    // llegaron a procesar) se suma a la última línea ANTES de ajustarla:
+    // si no, `fitText` ve una línea que entra de sobra y no pone "…",
+    // y el texto se cortaba en silencio.
+    const rest = [current, ...words.slice(i)].filter(Boolean).join(' ')
+    const { text: fitted } = fitText(rest ? `${lines[lastIndex]} ${rest}` : lines[lastIndex], maxWidth, style)
     lines[lastIndex] = fitted
   }
 

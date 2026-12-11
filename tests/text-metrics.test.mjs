@@ -168,3 +168,24 @@ test('wrapText trunca con "…" una palabra que no entra ni sola en maxWidth (en
     assert.ok(textWidth(line, style) <= maxWidth, `"${line}" mide ${textWidth(line, style)}, maxWidth=${maxWidth}`)
   }
 })
+
+test('wrapText marca con "…" la última línea cuando sobran palabras al llegar a maxLines (antes cortaba en silencio)', () => {
+  const style = { size: 38, weight: 800 }
+  const text = 'Titulo muy largo ocupando varias palabras para forzar cortes de linea dentro de la banda'
+  const { lines, truncated } = wrapText(text, 300, style, 3)
+  assert.equal(truncated, true)
+  assert.equal(lines.length, 3)
+  assert.ok(lines[2].endsWith('…'), `la última línea debería terminar en "…": ${JSON.stringify(lines)}`)
+  for (const line of lines) assert.ok(fitsInWidth(line, 300, style), `"${line}" supera maxWidth`)
+  // y lo que sí entra queda tal cual, sin "…"
+  const fits = wrapText('Texto corto', 300, style, 3)
+  assert.deepEqual(fits.lines, ['Texto corto'])
+  assert.equal(fits.truncated, false)
+})
+
+test('wrapText: con exactamente maxLines líneas y sin palabras sobrantes no agrega "…"', () => {
+  const style = { size: 12, weight: 400 }
+  const { lines, truncated } = wrapText('uno dos tres', 1000, style, 1)
+  assert.deepEqual(lines, ['uno dos tres'])
+  assert.equal(truncated, false)
+})
