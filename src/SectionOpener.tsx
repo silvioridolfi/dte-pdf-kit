@@ -3,7 +3,7 @@ import { colors, contentWidth, fontFamily, mm, presentation, weight } from './to
 import { BrandGradientDef } from './gradient.js'
 import { Text } from './Text.js'
 import { wrapText } from './text-metrics.js'
-import { displayValue, fitFontSize, type PresentationVariant } from './presentation.js'
+import { LogoChip, displayValue, fitFontSize, logoChip, type PresentationVariant } from './presentation.js'
 
 export type OpenerCard = {
   value: string | number
@@ -42,6 +42,7 @@ export function SectionOpener({
   titulo,
   descripcion,
   cards,
+  logo,
   variant = 'gradient',
   orientation = 'landscape',
 }: {
@@ -49,6 +50,8 @@ export function SectionOpener({
   titulo: string
   descripcion?: string
   cards: OpenerCard[]
+  /** Logo de un programa (data URL o ruta): ficha blanca a la derecha de la banda. */
+  logo?: string
   variant?: PresentationVariant
   orientation?: 'portrait' | 'landscape'
 }) {
@@ -57,11 +60,12 @@ export function SectionOpener({
   const shown = cards.slice(0, MAX_CARDS)
   const n = shown.length
 
-  const textWidth = cw - 2 * BAND_PADDING_X - NUMBER_WIDTH - 16
+  const textWidth = cw - 2 * BAND_PADDING_X - NUMBER_WIDTH - 16 - (logo ? logoChip.width + 16 : 0)
   const titleLines = wrapText(titulo, textWidth, { size: presentation.displaySize.sectionTitle, weight: weight.extraBold }, 2).lines
   const descLines = descripcion ? wrapText(descripcion, textWidth, { size: 9.5, weight: weight.regular }, 2).lines : []
   const textHeight = titleLines.length * TITLE_LINE + (descLines.length > 0 ? 4 + descLines.length * DESC_LINE : 0)
   const bandHeight = Math.max(mm(24), 2 * BAND_PADDING_Y + textHeight)
+  const chipHeight = Math.min(logoChip.maxHeight, bandHeight - mm(8))
   const bgHeight = bandHeight + (n > 0 ? CARD_OVERLAP : 0)
 
   const cardWidth = n > 0 ? (cw - presentation.cardGap * (n - 1)) / n : 0
@@ -132,6 +136,11 @@ export function SectionOpener({
             </View>
           )}
         </View>
+        {logo && (
+          <View style={{ marginLeft: 'auto' }}>
+            <LogoChip src={logo} height={chipHeight} />
+          </View>
+        )}
       </View>
 
       {n > 0 && (

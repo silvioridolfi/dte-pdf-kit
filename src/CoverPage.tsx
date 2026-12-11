@@ -6,7 +6,9 @@ import {
   AccentRule,
   ColorLogo,
   FullPage,
+  LogoChip,
   WhiteLogo,
+  logoChip,
   pageSize,
   type PresentationOrientation,
   type PresentationVariant,
@@ -33,6 +35,7 @@ export function CoverPage({
   period,
   issuedAt,
   image,
+  logo,
   variant = 'gradient',
   orientation = 'landscape',
 }: {
@@ -41,6 +44,8 @@ export function CoverPage({
   period?: string
   issuedAt?: string
   image?: string
+  /** Logo de un programa (data URL o ruta): va en una ficha blanca arriba, junto al logo institucional. */
+  logo?: string
   variant?: PresentationVariant
   orientation?: PresentationOrientation
 }) {
@@ -80,8 +85,15 @@ export function CoverPage({
         </View>
       )}
 
-      <View style={{ height: sectionAHeight, justifyContent: light ? 'flex-end' : 'space-between' }}>
-        {!light && <WhiteLogo height={presentation.logoHeight} />}
+      <View style={{ height: sectionAHeight, justifyContent: light && !logo ? 'flex-end' : 'space-between' }}>
+        {light ? (
+          logo ? <LogoChip src={logo} height={logoChip.maxHeight} /> : null
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+            <WhiteLogo height={presentation.logoHeight} />
+            {logo && <LogoChip src={logo} height={logoChip.maxHeight} />}
+          </View>
+        )}
         <View>
           <Text
             style={{

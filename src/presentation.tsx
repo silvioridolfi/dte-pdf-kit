@@ -105,3 +105,33 @@ export function FullPage({
 export function AccentRule({ color, width = mm(22) }: { color: string; width?: number }) {
   return <View style={{ width, height: 3, borderRadius: 1.5, backgroundColor: color }} />
 }
+
+/** Medidas de la ficha blanca donde van los logos de programa (`logo`). */
+export const logoChip = { width: mm(30), maxHeight: mm(18), padding: 5 }
+
+/**
+ * Ficha blanca redondeada con un logo adentro (data URL o ruta de una
+ * imagen, que pasa la app -- ej. el logo de un programa). Los logos
+ * de programa vienen a color y no se leen sobre el degradé, por eso
+ * van sobre blanco. El tamaño es fijo (`logoChip.width` x `height`),
+ * así quien la usa puede reservarle lugar sin conocer la proporción
+ * de la imagen; la imagen se ajusta adentro sin deformarse.
+ */
+export function LogoChip({ src, height }: { src: string; height: number }) {
+  return (
+    <View
+      style={{
+        width: logoChip.width,
+        height,
+        padding: logoChip.padding,
+        backgroundColor: colors.white,
+        borderRadius: presentation.cardRadius * 0.7,
+        borderWidth: 0.75,
+        borderColor: colors.border,
+      }}
+    >
+      {/* eslint-disable-next-line jsx-a11y/alt-text */}
+      <Image src={src} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+    </View>
+  )
+}

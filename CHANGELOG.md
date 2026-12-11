@@ -20,6 +20,9 @@ instalado por SHA o tag fijo.
   - `variant="light"` en `CoverPage`, `SectionOpener`,
     `BigNumbersPage` y `ClosingPage`: fondo blanco con banda de color
     arriba, para imprimir con menos tinta.
+  - `CoverPage` y `SectionOpener` aceptan `logo` (opcional): el logo
+    de un programa, que pasa la app, en una ficha blanca redondeada
+    (el kit no embebe logos de programas).
   - `TableOfContents` recibe la hoja de cada sección ya calculada:
     `@react-pdf/renderer` no permite referenciar la hoja de otro
     elemento desde un `render`.

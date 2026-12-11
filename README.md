@@ -674,6 +674,15 @@ se muestran como `0`, los textos largos se cortan con "…" en vez de
 desbordar y ninguna usa `\n` suelto en un `<Text>` (pasan por el
 `Text` del kit).
 
+**Logo de programa (`logo`).** `CoverPage` y `SectionOpener` aceptan un
+`logo` opcional (data URL o ruta de una imagen) para el logo de un
+programa puntual -- ej. "Club de Tecnología" en la apertura de esa
+sección. El kit no embebe logos de programas (cada app trae el suyo):
+los logos de programa vienen a color y no se leen sobre el degradé, así
+que se dibujan dentro de una ficha blanca redondeada de tamaño fijo
+(30 x 18 mm como máximo; la imagen se ajusta adentro sin deformarse), y
+el texto de la banda se angosta para no pisarla.
+
 **Variante liviana para imprimir.** Las hojas de degradé gastan tinta:
 `CoverPage`, `SectionOpener`, `BigNumbersPage` y `ClosingPage` aceptan
 `variant="light"` -- fondo blanco con la banda de degradé solo arriba
@@ -725,6 +734,7 @@ pie.
 CoverPage({
   title: string, subtitle?: string, period?: string, issuedAt?: string,
   image?: string,            // data URL o ruta; tarjeta redondeada a la derecha (opcional)
+  logo?: string,             // logo de un programa (data URL o ruta); ficha blanca arriba, junto al logo institucional
   variant?: 'gradient' | 'light', orientation?: 'landscape' | 'portrait',
 })
 ```
@@ -765,6 +775,7 @@ debajo entra en la misma hoja.
 SectionOpener({
   numero: string | number, titulo: string, descripcion?: string,
   cards: { value: string | number, label: string, detail?: string }[],
+  logo?: string,             // logo de un programa (data URL o ruta); ficha blanca a la derecha de la banda
   variant?: 'gradient' | 'light', orientation?: 'landscape' | 'portrait',
 })
 ```

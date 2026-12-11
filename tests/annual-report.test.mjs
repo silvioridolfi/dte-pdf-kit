@@ -185,3 +185,37 @@ test('los tokens de contraste: blanco y skyLight sobre los extremos del degradé
   }
   assert.ok(contrastRatio(colors.white, colors.magenta) >= 4.5, 'blanco sobre magenta')
 })
+
+// ---- slot `logo` (logos de programa que pasa la app) ----------------
+function makeLogo() {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dte-pdf-kit-logo-'))
+  const file = path.join(dir, 'logo.png')
+  execFileSync('convert', ['-size', '400x200', 'xc:#5B2A86', file])
+  return file
+}
+
+function imageCount(pdf, page) {
+  const out = execFileSync('pdfimages', ['-list', '-f', String(page), '-l', String(page), pdf], { encoding: 'utf8' })
+  return out.split('\n').slice(2).filter((l) => l.trim()).length
+}
+
+for (const variant of ['gradient', 'light']) {
+  for (const orientation of ['landscape', 'portrait']) {
+    test(`logo (${variant}, ${orientation}): se dibuja en la portada y en la apertura, y el texto de la banda no lo pisa`, { skip: skip() }, () => {
+      const logo = makeLogo()
+      const withLogo = render('annual-report-logo', [variant, orientation, logo])
+      const without = render('annual-report-logo', [variant, orientation, ''])
+      const W = orientation === 'landscape' ? 841.89 : 595.28
+      assert.ok(imageCount(withLogo, 1) > imageCount(without, 1), 'la portada debería tener una imagen más con `logo`')
+      assert.ok(imageCount(withLogo, 2) > imageCount(without, 2), 'la apertura debería tener una imagen más con `logo`')
+
+      // ficha de la apertura: borde izquierdo = W - margen - padding de la banda - ancho de la ficha
+      const chipLeft = W - pageMargins.side - 7 * MM - 30 * MM
+      const bandWords = new Set(['Titulo', 'muy', 'largo', 'ocupando', 'varias', 'palabras', 'para', 'forzar', 'cortes', 'de', 'linea', 'dentro', 'la', 'banda'])
+      const ws = words(withLogo, 2).filter((w) => bandWords.has(w.t))
+      assert.ok(ws.length > 0)
+      for (const w of ws) assert.ok(w.x1 <= chipLeft, `"${w.t}" llega a x=${w.x1.toFixed(1)}, la ficha del logo arranca en ${chipLeft.toFixed(1)}`)
+      for (let p = 1; p <= 2; p++) for (const w of words(withLogo, p)) assert.ok(w.x0 >= 0 && w.x1 <= W && w.y0 >= 0, `hoja ${p}: "${w.t}" fuera de la hoja`)
+    })
+  }
+}
