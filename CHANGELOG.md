@@ -4,6 +4,33 @@ Formato libre, en español rioplatense, un bloque por versión (tag en
 GitHub). No sigue semver estricto -- el paquete es de uso interno,
 instalado por SHA o tag fijo.
 
+## v0.7.0
+
+Pedido del informe anual "más tecnológico y profesional" (puntos 1 a 4).
+
+- **Números:** `formatNumber`/`formatPercent` es-AR (separador de miles
+  también en 4 dígitos, coma decimal); cifras tabulares (fuente
+  derivada "Encode Sans Tabular", solo para textos numéricos); token
+  `colors.successText` (#157A44, 4,99:1 sobre `cardBg`).
+- **Sin "…":** `wrapLabel` (envuelve, achica hasta 75 % y, como último
+  recurso, parte la palabra con guion) en `KpiCard`, `TeamCards`,
+  `ChartCard`, aperturas, portada, línea de tiempo, etc.
+- **`KpiCard`:** `trend` (▲/▼/— con color) y `sparkline`.
+- **Piezas nuevas:** `HighlightList`, `Insight` (y `ChartCard
+  insight`), `Icon`/`IconBadge` (chart, calendar, place, people, gear),
+  `Sparkline`, `DonutChart`, `RankedBars`, `HeatGrid`, `ProgressRing`.
+- **`DataTable`:** `groupBy`/`groupLabel`/`subtotal`, columnas
+  `numeric`, `minRowsAtStart`/`minRowsAtEnd` (sin filas huérfanas);
+  `SectionTitle` no queda solo al pie de una hoja.
+- **Orientación heredada:** `ChartCard`/`KpiCard` toman la orientación
+  de la `PdfPage` (dos `size="half"` en apaisado ya no dejan vacío el
+  costado derecho).
+- Cambia en informes existentes: `KpiCard` con valores >= 1000 se ve
+  `1.861`; `detail`/rótulos largos ya no terminan en "…";
+  `formatChartValue` agrupa los de 4 dígitos; `PorcentajeCell` usa coma
+  decimal. `HorizontalBarChart labelLines` sigue truncando con "…" (por
+  compatibilidad).
+
 ## v0.6.0
 
 - Siete piezas nuevas para un informe anual "estilo presentación"

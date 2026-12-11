@@ -1,7 +1,8 @@
 import { View, Text as PdfText } from '@react-pdf/renderer'
 import { colors, contentWidth, fontFamily, mm, type, weight } from './tokens.js'
 import { Text } from './Text.js'
-import { wrapText } from './text-metrics.js'
+import { wrapLabel } from './text-metrics.js'
+import { fontFor } from './numbers.js'
 import { AccentRule, displayValue } from './presentation.js'
 
 export type TocItem = {
@@ -60,7 +61,8 @@ export function TableOfContents({
         {groups.map((group, gi) => (
           <View key={gi} style={{ width: colWidth }}>
             {group.map((item, i) => {
-              const lines = wrapText(item.titulo, titleWidth, { size: 12, weight: weight.semiBold }, 2).lines
+              const fit = wrapLabel(item.titulo, titleWidth, { size: 12, weight: weight.semiBold }, { maxLines: 2, minSize: 9 })
+              const lines = fit.lines
               return (
                 <View
                   key={i}
@@ -73,11 +75,11 @@ export function TableOfContents({
                     borderBottomColor: colors.border,
                   }}
                 >
-                  <PdfText style={{ width: NUMBER_WIDTH, fontFamily, fontWeight: weight.extraBold, fontSize: 22, color: colors.magenta }}>
+                  <PdfText style={{ width: NUMBER_WIDTH, fontFamily: fontFor(formatNumero(item.numero)), fontWeight: weight.extraBold, fontSize: 22, color: colors.magenta }}>
                     {formatNumero(item.numero)}
                   </PdfText>
                   <View style={{ width: titleWidth, marginRight: 16 }}>
-                    <Text style={{ fontFamily, fontWeight: weight.semiBold, fontSize: 12, lineHeight: 1.2, color: colors.navy }}>
+                    <Text style={{ fontFamily, fontWeight: weight.semiBold, fontSize: fit.size, lineHeight: 1.2, color: colors.navy }}>
                       {lines.join('\n')}
                     </Text>
                   </View>
@@ -85,7 +87,7 @@ export function TableOfContents({
                     <PdfText style={{ fontFamily, fontWeight: weight.medium, fontSize: 8, color: colors.textMuted }}>
                       hoja
                     </PdfText>
-                    <PdfText style={{ fontFamily, fontWeight: weight.bold, fontSize: 14, color: colors.navy }}>{displayValue(item.hoja)}</PdfText>
+                    <PdfText style={{ fontFamily: fontFor(displayValue(item.hoja)), fontWeight: weight.bold, fontSize: 14, color: colors.navy }}>{displayValue(item.hoja)}</PdfText>
                   </View>
                 </View>
               )

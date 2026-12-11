@@ -1,6 +1,10 @@
 import { View, Text, StyleSheet } from '@react-pdf/renderer'
-import { colors, fontFamily, mm, weight } from './tokens.js'
-import { toSafeNumber } from './numbers.js'
+import { colors, fontFamily, fontFamilyTabular, mm, weight } from './tokens.js'
+import { formatNumber, fontFor, toSafeNumber } from './numbers.js'
+
+/** Estilo de una cifra: la familia con cifras tabulares (las columnas de
+ * números quedan alineadas), ver `fontFor` en numbers.ts. */
+const TABULAR = { fontFamily: fontFamilyTabular }
 
 const styles = StyleSheet.create({
   // Distrito
@@ -106,7 +110,7 @@ export function CantidadCell({ value, max }: { value: number; max: number }) {
   const pct = safeMax > 0 ? Math.max(0, Math.min(100, (safeValue / safeMax) * 100)) : 0
   return (
     <View style={styles.equiposWrap}>
-      <Text style={styles.equiposValue}>{safeValue}</Text>
+      <Text style={[styles.equiposValue, TABULAR]}>{formatNumber(safeValue)}</Text>
       <View style={styles.equiposBarTrack}>
         <View style={[styles.equiposBarFill, { width: `${pct}%` }]} />
       </View>
@@ -123,7 +127,7 @@ export const EquiposCell = CantidadCell
  * número positivo sí (ej. derivados, alertas, pendientes). */
 export function DestacarSiPositivoCell({ value }: { value: number }) {
   const safeValue = toSafeNumber(value)
-  return <Text style={safeValue > 0 ? styles.derivValue : styles.derivZero}>{safeValue}</Text>
+  return <Text style={[safeValue > 0 ? styles.derivValue : styles.derivZero, TABULAR]}>{formatNumber(safeValue)}</Text>
 }
 
 /** Alias histórico. */
@@ -136,27 +140,27 @@ export function RankBadge({ rank: rankProp }: { rank: number }) {
   if (rank === 1) {
     return (
       <View style={[styles.rankCircle, { backgroundColor: colors.magenta }]}>
-        <Text style={[styles.rankText, styles.rankTextOnDark]}>{rank}</Text>
+        <Text style={[styles.rankText, styles.rankTextOnDark, TABULAR]}>{formatNumber(rank)}</Text>
       </View>
     )
   }
   if (rank === 2) {
     return (
       <View style={[styles.rankCircle, { backgroundColor: colors.navy }]}>
-        <Text style={[styles.rankText, styles.rankTextOnDark]}>{rank}</Text>
+        <Text style={[styles.rankText, styles.rankTextOnDark, TABULAR]}>{formatNumber(rank)}</Text>
       </View>
     )
   }
   if (rank === 3) {
     return (
       <View style={[styles.rankCircle, { backgroundColor: colors.teal }]}>
-        <Text style={[styles.rankText, styles.rankTextOnDark]}>{rank}</Text>
+        <Text style={[styles.rankText, styles.rankTextOnDark, TABULAR]}>{formatNumber(rank)}</Text>
       </View>
     )
   }
   return (
     <View style={[styles.rankCircle, styles.rankCircleRest]}>
-      <Text style={[styles.rankText, styles.rankTextRest]}>{rank}</Text>
+      <Text style={[styles.rankText, styles.rankTextRest, TABULAR]}>{formatNumber(rank)}</Text>
     </View>
   )
 }
@@ -169,7 +173,7 @@ export function PorcentajeCell({ pct: pctProp, umbral = 75 }: { pct: number; umb
   const tone = ok ? colors.navy : colors.magenta
   return (
     <View style={styles.asistWrap}>
-      <Text style={[styles.asistValue, { color: tone }]}>{pct}%</Text>
+      <Text style={[styles.asistValue, { color: tone }, TABULAR]}>{formatNumber(pct)}%</Text>
       <View style={styles.asistBarTrack}>
         <View style={[styles.asistBarFill, { width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: tone }]} />
       </View>
@@ -183,10 +187,10 @@ export const AsistenciaCell = PorcentajeCell
 /** Número grande y, debajo, un detalle chico en gris (ej. "OT 525 +
  * Asist. 320") -- el total pesa, el desglose acompaña sin competirle. */
 export function PuntosCell({ total, detail }: { total: number | string; detail?: string }) {
-  const safeTotal = typeof total === 'number' ? toSafeNumber(total) : total
+  const safeTotal = typeof total === 'number' ? formatNumber(total) : total
   return (
     <View>
-      <Text style={styles.puntosValue}>{safeTotal}</Text>
+      <Text style={[styles.puntosValue, { fontFamily: fontFor(safeTotal) }]}>{safeTotal}</Text>
       {detail && <Text style={styles.puntosDetail}>{detail}</Text>}
     </View>
   )

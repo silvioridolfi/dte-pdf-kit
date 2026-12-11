@@ -18,6 +18,7 @@
 import * as React from 'react'
 import type { Context } from 'react'
 import { A4_MM, mm, pageMargins } from './tokens.js'
+import { formatNumber } from './numbers.js'
 
 export type ChartOrientation = 'portrait' | 'landscape'
 export type ChartSize = 'full' | 'half'
@@ -86,13 +87,14 @@ export function resolveChartWidth(
 }
 
 /** Formatea un número para mostrar en un gráfico: `format` explícito
- * si vino, si no `toLocaleString('es-AR')` -- entero si todos los
+ * si vino, si no `formatNumber` (es-AR, con separador de miles también
+ * en los de 4 dígitos) -- entero si todos los
  * valores de la serie son enteros, con los decimales que haga falta
  * si no. */
 export function formatChartValue(value: number, allValues: number[], format?: (n: number) => string): string {
   if (format) return format(value)
   const allIntegers = allValues.every((v) => Number.isInteger(v))
-  return value.toLocaleString('es-AR', allIntegers ? { maximumFractionDigits: 0 } : undefined)
+  return formatNumber(value, allIntegers ? { maxDecimals: 0 } : undefined)
 }
 
 /** Si una serie de valores cuenta como "sin datos" para mostrar solo
@@ -100,4 +102,29 @@ export function formatChartValue(value: number, allValues: number[], format?: (n
  * positivos sí se dibuja normalmente). */
 export function isChartEmpty(values: number[]): boolean {
   return values.length === 0 || values.every((v) => v === 0)
+}
+
+// Orientación de la `PdfPage` que contiene a la pieza: así `ChartCard`,
+// `KpiCard`, etc. no necesitan que el informe les repita `orientation`
+// (con el default 'portrait', dos `size="half"` en una hoja apaisada
+// medían 251pt cada uno y dejaban vacío el costado derecho). Mismo
+// cuidado que `getChartCardWidthContext`: el contexto se crea recién al
+// renderizar, nunca al importar, y si `createContext`/`useContext` no
+// existen (condición "react-server") todo sigue como antes -- sin
+// contexto, el default es 'portrait'.
+let orientationContext: Context<ChartOrientation | null> | null | undefined
+
+export function getOrientationContext(): Context<ChartOrientation | null> | null {
+  if (orientationContext === undefined) {
+    orientationContext = typeof React.createContext === 'function' ? React.createContext<ChartOrientation | null>(null) : null
+  }
+  return orientationContext
+}
+
+/** `explicit` si vino, si no la orientación de la `PdfPage` que lo
+ * contiene, si no 'portrait'. */
+export function useOrientation(explicit?: ChartOrientation): ChartOrientation {
+  const context = getOrientationContext()
+  const inherited = context && typeof React.useContext === 'function' ? React.useContext(context) : null
+  return explicit ?? inherited ?? 'portrait'
 }

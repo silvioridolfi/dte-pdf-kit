@@ -1,7 +1,7 @@
 import { View } from '@react-pdf/renderer'
 import { colors, fontFamily, presentation, weight } from './tokens.js'
 import { Text } from './Text.js'
-import { wrapText } from './text-metrics.js'
+import { wrapLabel } from './text-metrics.js'
 import {
   AccentRule,
   ColorLogo,
@@ -39,15 +39,16 @@ export function ClosingPage({
   const bandRatio = presentation.lightBandRatio.closing
   const textWidth = inner * 0.62
   const titleSize = presentation.displaySize.closing
-  const titleLines = wrapText(title, textWidth, { size: titleSize, weight: weight.extraBold }, 2).lines
-  const bodyLines = text ? wrapText(text, textWidth, { size: 12, weight: weight.regular }, 4).lines : []
-  const contact = (lines ?? []).slice(0, 4).map((l) => wrapText(l, textWidth, { size: 9, weight: weight.medium }, 1).lines[0] ?? '')
+  const titleFit = wrapLabel(title, textWidth, { size: titleSize, weight: weight.extraBold }, { maxLines: 2, minSize: 24 })
+  const titleLines = titleFit.lines
+  const bodyLines = text ? wrapLabel(text, textWidth, { size: 12, weight: weight.regular }, { maxLines: 4, minSize: 9 }).lines : []
+  const contact = (lines ?? []).slice(0, 4).map((l) => wrapLabel(l, textWidth, { size: 9, weight: weight.medium }, { maxLines: 2, minSize: 7 }).lines.join(' '))
 
   const bandInnerHeight = height * bandRatio - P - P * 0.6
 
   const titleBlock = (
     <View>
-      <Text style={{ fontFamily, fontWeight: weight.extraBold, fontSize: titleSize, lineHeight: 1.1, color: colors.white, marginBottom: 12 }}>
+      <Text style={{ fontFamily, fontWeight: weight.extraBold, fontSize: titleFit.size, lineHeight: 1.1, color: colors.white, marginBottom: 12 }}>
         {titleLines.join('\n')}
       </Text>
       <AccentRule color={light ? colors.skyLight : colors.magenta} />

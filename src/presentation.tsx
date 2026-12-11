@@ -12,7 +12,7 @@ import {
 import { BrandGradientDef } from './gradient.js'
 import { FOOTER_LOGO_DATA_URL, HERO_LOGO_WHITE_DATA_URL } from './generated-assets.js'
 import { textWidth } from './text-metrics.js'
-import { toSafeNumber } from './numbers.js'
+import { formatNumber, isNumericText } from './numbers.js'
 
 /** `"gradient"` (default): hoja a sangre con el degradé de marca.
  * `"light"`: fondo blanco con una banda de color arriba -- para
@@ -29,18 +29,18 @@ export function pageSize(orientation: PresentationOrientation): { width: number;
   }
 }
 
-/** Texto/valor que se muestra: números pasan por `toSafeNumber` (NaN e
- * infinitos -> 0), strings van tal cual. */
+/** Texto/valor que se muestra: los números se formatean en es-AR
+ * (`1.861`; NaN e infinitos -> 0), los strings van tal cual. */
 export function displayValue(value: string | number | undefined | null): string {
   if (value === undefined || value === null) return ''
-  return typeof value === 'number' ? String(toSafeNumber(value)) : value
+  return typeof value === 'number' ? formatNumber(value) : value
 }
 
 /** El mayor tamaño de `sizes` (de mayor a menor) con el que `text`
  * entra en `maxWidth`; si no entra ni con el más chico, el más chico. */
 export function fitFontSize(text: string, maxWidth: number, sizes: number[], weight: number): number {
   for (const size of sizes) {
-    if (textWidth(text, { size, weight }) <= maxWidth) return size
+    if (textWidth(text, { size, weight, tabular: isNumericText(text) }) <= maxWidth) return size
   }
   return sizes[sizes.length - 1]
 }

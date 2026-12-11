@@ -2,7 +2,8 @@ import { View, Svg, Circle, Text as PdfText } from '@react-pdf/renderer'
 import { colors, contentWidth, fontFamily, mm, presentation, weight } from './tokens.js'
 import { BrandGradientDef } from './gradient.js'
 import { Text } from './Text.js'
-import { wrapText } from './text-metrics.js'
+import { textWidth, wrapLabel } from './text-metrics.js'
+import { fontFor } from './numbers.js'
 import { displayValue, fitFontSize } from './presentation.js'
 
 export type TeamStat = { label: string; value: string | number }
@@ -56,10 +57,24 @@ export function TeamCards({
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, marginBottom: 6 }}>
       {members.map((m, i) => {
-        const nameLines = wrapText(m.nombre || ' ', inner, { size: 9.5, weight: weight.bold }, 2).lines
-        const roleLines = m.rol ? wrapText(m.rol, inner, { size: 7.5, weight: weight.regular }, 1).lines : []
+        const nameFit = wrapLabel(m.nombre || ' ', inner, { size: 9.5, weight: weight.bold }, { maxLines: 2, minSize: 7.5 })
+        const roleFit = m.rol ? wrapLabel(m.rol, inner, { size: 7.5, weight: weight.regular }, { maxLines: 2, minSize: 6 }) : undefined
         const stats = (m.stats ?? []).slice(0, MAX_STATS)
-        const statWidth = stats.length > 0 ? inner / stats.length : inner
+        // Cuántas cifras entran por renglón: el ancho mínimo de cada una es
+        // el de su palabra más larga al cuerpo más chico que admite
+        // `wrapLabel` (5,5pt) + aire; si no entran todas en un renglón se
+        // reparten parejas (4 -> 2 + 2) y, si hace falta, cada rótulo
+        // achica el cuerpo -- nunca se corta.
+        const widest = Math.max(
+          30,
+          ...stats.map((s) => Math.max(...s.label.split(/\s+/).map((w) => textWidth(w, { size: 5.5, weight: weight.medium })), 0) + 4),
+        )
+        const maxPerRow = Math.max(1, Math.floor(inner / widest))
+        const rowCount = stats.length > 0 ? Math.ceil(stats.length / maxPerRow) : 0
+        const perRow = rowCount > 0 ? Math.ceil(stats.length / rowCount) : 1
+        const statWidth = inner / perRow
+        const statRows: TeamStat[][] = []
+        for (let r = 0; r < stats.length; r += perRow) statRows.push(stats.slice(r, r + perRow))
         return (
           <View
             key={i}
@@ -83,39 +98,43 @@ export function TeamCards({
                 <PdfText style={{ fontFamily, fontWeight: weight.bold, fontSize: 12, color: colors.white }}>{initialsOf(m)}</PdfText>
               </View>
             </View>
-            <Text style={{ fontFamily, fontWeight: weight.bold, fontSize: 9.5, lineHeight: 1.2, color: colors.navy, textAlign: 'center' }}>
-              {nameLines.join('\n')}
+            <Text style={{ fontFamily, fontWeight: weight.bold, fontSize: nameFit.size, lineHeight: 1.2, color: colors.navy, textAlign: 'center' }}>
+              {nameFit.lines.join('\n')}
             </Text>
-            {roleLines.length > 0 && (
+            {roleFit && roleFit.lines.length > 0 && (
               <View style={{ marginTop: 2 }}>
-                <Text style={{ fontFamily, fontWeight: weight.regular, fontSize: 7.5, color: colors.textSecondary, textAlign: 'center' }}>
-                  {roleLines.join('\n')}
+                <Text style={{ fontFamily, fontWeight: weight.regular, fontSize: roleFit.size, color: colors.textSecondary, textAlign: 'center' }}>
+                  {roleFit.lines.join('\n')}
                 </Text>
               </View>
             )}
-            {stats.length > 0 && (
-              <View style={{ flexDirection: 'row', marginTop: 8, paddingTop: 6, borderTopWidth: 0.75, borderTopColor: colors.borderSoft, width: inner }}>
-                {stats.map((s, si) => {
-                  const value = displayValue(s.value)
-                  const labelLines = wrapText(s.label, statWidth, { size: 6.5, weight: weight.medium }, 2).lines
-                  return (
-                    <View key={si} style={{ width: statWidth, alignItems: 'center' }}>
-                      <PdfText
-                        style={{
-                          fontFamily,
-                          fontWeight: weight.bold,
-                          fontSize: fitFontSize(value, statWidth, [12, 10, 8.5, 7], weight.bold),
-                          color: colors.navy,
-                        }}
-                      >
-                        {value}
-                      </PdfText>
-                      <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 6.5, lineHeight: 1.2, color: colors.textMuted, textAlign: 'center' }}>
-                        {labelLines.join('\n')}
-                      </Text>
-                    </View>
-                  )
-                })}
+            {statRows.length > 0 && (
+              <View style={{ marginTop: 8, paddingTop: 6, borderTopWidth: 0.75, borderTopColor: colors.borderSoft, width: inner, gap: 5 }}>
+                {statRows.map((row, ri) => (
+                  <View key={ri} style={{ flexDirection: 'row' }}>
+                    {row.map((s, si) => {
+                      const value = displayValue(s.value)
+                      const labelFit = wrapLabel(s.label, statWidth - 2, { size: 6.5, weight: weight.medium }, { maxLines: 2, minSize: 5 })
+                      return (
+                        <View key={si} style={{ width: statWidth, alignItems: 'center' }}>
+                          <PdfText
+                            style={{
+                              fontFamily: fontFor(value),
+                              fontWeight: weight.bold,
+                              fontSize: fitFontSize(value, statWidth - 2, [12, 10, 8.5, 7], weight.bold),
+                              color: colors.navy,
+                            }}
+                          >
+                            {value}
+                          </PdfText>
+                          <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: labelFit.size, lineHeight: 1.2, color: colors.textMuted, textAlign: 'center' }}>
+                            {labelFit.lines.join('\n')}
+                          </Text>
+                        </View>
+                      )
+                    })}
+                  </View>
+                ))}
               </View>
             )}
           </View>

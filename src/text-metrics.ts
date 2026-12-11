@@ -21,6 +21,7 @@
  * se desborda).
  */
 import * as fontkit from 'fontkit'
+import { isNumericText } from './numbers.js'
 import {
   ENCODE_SANS_LIGHT_DATA_URL,
   ENCODE_SANS_REGULAR_DATA_URL,
@@ -28,9 +29,17 @@ import {
   ENCODE_SANS_SEMI_BOLD_DATA_URL,
   ENCODE_SANS_BOLD_DATA_URL,
   ENCODE_SANS_EXTRA_BOLD_DATA_URL,
+  ENCODE_SANS_TABULAR_LIGHT_DATA_URL,
+  ENCODE_SANS_TABULAR_REGULAR_DATA_URL,
+  ENCODE_SANS_TABULAR_MEDIUM_DATA_URL,
+  ENCODE_SANS_TABULAR_SEMI_BOLD_DATA_URL,
+  ENCODE_SANS_TABULAR_BOLD_DATA_URL,
+  ENCODE_SANS_TABULAR_EXTRA_BOLD_DATA_URL,
 } from './generated-assets.js'
 
-export type TextStyleSpec = { size: number; weight: number }
+/** `tabular: true` mide con la familia de cifras tabulares (la que
+ * usa `fontFor` para los textos numéricos); por defecto, Encode Sans. */
+export type TextStyleSpec = { size: number; weight: number; tabular?: boolean }
 
 const DATA_URL_BY_WEIGHT: Record<number, string> = {
   300: ENCODE_SANS_LIGHT_DATA_URL,
@@ -39,6 +48,15 @@ const DATA_URL_BY_WEIGHT: Record<number, string> = {
   600: ENCODE_SANS_SEMI_BOLD_DATA_URL,
   700: ENCODE_SANS_BOLD_DATA_URL,
   800: ENCODE_SANS_EXTRA_BOLD_DATA_URL,
+}
+
+const TABULAR_DATA_URL_BY_WEIGHT: Record<number, string> = {
+  300: ENCODE_SANS_TABULAR_LIGHT_DATA_URL,
+  400: ENCODE_SANS_TABULAR_REGULAR_DATA_URL,
+  500: ENCODE_SANS_TABULAR_MEDIUM_DATA_URL,
+  600: ENCODE_SANS_TABULAR_SEMI_BOLD_DATA_URL,
+  700: ENCODE_SANS_TABULAR_BOLD_DATA_URL,
+  800: ENCODE_SANS_TABULAR_EXTRA_BOLD_DATA_URL,
 }
 
 function dataUrlToBuffer(dataUrl: string): Buffer {
@@ -51,19 +69,20 @@ function closestRegisteredWeight(weight: number): number {
   return weights.reduce((closest, w) => (Math.abs(w - weight) < Math.abs(closest - weight) ? w : closest))
 }
 
-const fontCache = new Map<number, fontkit.Font>()
+const fontCache = new Map<string, fontkit.Font>()
 
-function getFont(weight: number): fontkit.Font {
+function getFont(weight: number, tabular = false): fontkit.Font {
   const resolvedWeight = closestRegisteredWeight(weight)
-  const cached = fontCache.get(resolvedWeight)
+  const cacheKey = `${tabular ? 't' : 'p'}${resolvedWeight}`
+  const cached = fontCache.get(cacheKey)
   if (cached) return cached
 
-  const dataUrl = DATA_URL_BY_WEIGHT[resolvedWeight]
+  const dataUrl = (tabular ? TABULAR_DATA_URL_BY_WEIGHT : DATA_URL_BY_WEIGHT)[resolvedWeight]
   const opened = fontkit.create(dataUrlToBuffer(dataUrl))
   // Los TTF del kit son instancias estáticas (no colecciones), nunca
   // devuelven un FontCollection.
   const font = opened as fontkit.Font
-  fontCache.set(resolvedWeight, font)
+  fontCache.set(cacheKey, font)
   return font
 }
 
@@ -74,11 +93,11 @@ const widthCache = new Map<string, number>()
 export function textWidth(text: string, style: TextStyleSpec): number {
   if (text === '') return 0
 
-  const key = `${style.weight}:${style.size}:${text}`
+  const key = `${style.tabular ? 't' : 'p'}${style.weight}:${style.size}:${text}`
   const cached = widthCache.get(key)
   if (cached !== undefined) return cached
 
-  const font = getFont(style.weight)
+  const font = getFont(style.weight, style.tabular)
   const run = font.layout(text)
   const scale = style.size / font.unitsPerEm
   const width = run.positions.reduce((sum, p) => sum + p.xAdvance, 0) * scale
@@ -219,4 +238,83 @@ export function labelLayout(
   while (slotWidth * step < diagonal + minGap) step++
 
   return { rotation: 45, step, reservedHeight, reservedLeft }
+}
+
+/** Ancho de `text` con la familia que `fontFor` le va a dar al
+ * dibujarlo: tabular si es un número, normal si no. */
+export function textWidthFor(text: string, style: { size: number; weight: number }): number {
+  return textWidth(text, { ...style, tabular: isNumericText(text) })
+}
+
+function greedyWrap(words: string[], maxWidth: number, style: TextStyleSpec): string[] {
+  const lines: string[] = []
+  let current = ''
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word
+    if (current === '' || fitsInWidth(candidate, maxWidth, style)) current = candidate
+    else {
+      lines.push(current)
+      current = word
+    }
+  }
+  if (current) lines.push(current)
+  return lines
+}
+
+/** Parte una palabra que no entra ni sola en `maxWidth` en pedazos que
+ * sí entran, con un guion al final de cada pedazo menos el último. */
+function hardSplit(word: string, maxWidth: number, style: TextStyleSpec): string[] {
+  const chars = Array.from(word)
+  const pieces: string[] = []
+  let current = ''
+  for (const ch of chars) {
+    if (current !== '' && !fitsInWidth(`${current}${ch}-`, maxWidth, style)) {
+      pieces.push(`${current}-`)
+      current = ch
+    } else current += ch
+  }
+  if (current) pieces.push(current)
+  return pieces
+}
+
+/**
+ * Envuelve `text` en renglones de `maxWidth` puntos SIN CORTARLO nunca
+ * (a diferencia de `wrapText`, que trunca con "…" al llegar a
+ * `maxLines`): primero intenta partir en hasta `maxLines` renglones al
+ * tamaño pedido; si no entra, achica el cuerpo de a 0,25pt hasta
+ * `minSize` (75% del pedido por defecto) buscando que entre en
+ * `maxLines`; y si ni así, devuelve todos los renglones que hagan
+ * falta (el contenedor crece) -- al tamaño pedido, o al más chico que
+ * deje entrar cada palabra. Una palabra que no entra sola ni al
+ * tamaño mínimo se parte en pedazos con guion. Devuelve el tamaño con
+ * el que hay que dibujar los renglones.
+ */
+export function wrapLabel(
+  text: string,
+  maxWidth: number,
+  style: TextStyleSpec,
+  opts?: { maxLines?: number; minSize?: number },
+): { lines: string[]; size: number } {
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return { lines: [], size: style.size }
+
+  const maxLines = opts?.maxLines ?? 2
+  const minSize = Math.min(style.size, opts?.minSize ?? style.size * 0.75)
+
+  let widest: number | undefined
+  for (let size = style.size; size >= minSize - 1e-6; size -= 0.25) {
+    const spec = { ...style, size }
+    if (!words.every((w) => fitsInWidth(w, maxWidth, spec))) continue
+    widest ??= size
+    const lines = greedyWrap(words, maxWidth, spec)
+    if (lines.length <= maxLines) return { lines, size }
+  }
+
+  // No hay tamaño que lo deje en `maxLines`: todos los renglones, al
+  // mayor tamaño en el que cada palabra entra (o al mínimo, partiendo
+  // las que no entren).
+  const size = widest ?? minSize
+  const spec = { ...style, size }
+  const expanded = words.flatMap((w) => (fitsInWidth(w, maxWidth, spec) ? [w] : hardSplit(w, maxWidth, spec)))
+  return { lines: greedyWrap(expanded, maxWidth, spec), size }
 }

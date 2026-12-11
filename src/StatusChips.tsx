@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet } from '@react-pdf/renderer'
-import { colors, fontFamily, mm, weight } from './tokens.js'
-import { toSafeNumber } from './numbers.js'
+import { colors, fontFamily, fontFamilyTabular, mm, weight } from './tokens.js'
+import { formatNumber, toSafeNumber } from './numbers.js'
 
 export type StatusChipKind = 'done' | 'derived' | 'pending'
 
@@ -73,7 +73,7 @@ export function StatusChips({ items }: { items: StatusChipItem[] }) {
                 filled ? { backgroundColor: i.kind === 'done' ? colors.navy : colors.magenta } : undefined,
               ]}
             >
-              <Text style={[styles.value, filled ? styles.valueOnDark : undefined]}>{counts[idx]}</Text>
+              <Text style={[styles.value, filled ? styles.valueOnDark : undefined, { fontFamily: fontFamilyTabular }]}>{formatNumber(counts[idx])}</Text>
               <Text style={[styles.label, filled ? styles.labelOnDark : undefined]}>{i.label}</Text>
             </View>
           )

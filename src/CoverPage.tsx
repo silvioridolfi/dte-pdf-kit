@@ -1,7 +1,7 @@
 import { View, Image } from '@react-pdf/renderer'
 import { colors, fontFamily, presentation, weight } from './tokens.js'
 import { Text } from './Text.js'
-import { wrapText } from './text-metrics.js'
+import { wrapLabel } from './text-metrics.js'
 import {
   AccentRule,
   ColorLogo,
@@ -58,10 +58,11 @@ export function CoverPage({
   const sectionAHeight = light ? bandHeight - P - P * 0.6 : (height - 2 * P) * 0.78
   const textWidth = image ? inner * 0.55 : inner * 0.7
   const titleSize = presentation.displaySize.cover
-  const titleLines = wrapText(title, textWidth, { size: titleSize, weight: weight.extraBold }, TITLE_MAX_LINES).lines
-  const subtitleLines = subtitle ? wrapText(subtitle, textWidth, { size: 15, weight: weight.medium }, 2).lines : []
-  const periodLines = period ? wrapText(period, inner * 0.6, { size: 11, weight: weight.bold }, 1).lines : []
-  const dateLines = issuedAt ? wrapText(issuedAt, inner * 0.6, { size: 9, weight: weight.regular }, 1).lines : []
+  const titleFit = wrapLabel(title, textWidth, { size: titleSize, weight: weight.extraBold }, { maxLines: TITLE_MAX_LINES, minSize: 22 })
+  const titleLines = titleFit.lines
+  const subtitleLines = subtitle ? wrapLabel(subtitle, textWidth, { size: 15, weight: weight.medium }, { maxLines: 2, minSize: 10 }).lines : []
+  const periodLines = period ? wrapLabel(period, inner * 0.6, { size: 11, weight: weight.bold }, { maxLines: 2, minSize: 8 }).lines : []
+  const dateLines = issuedAt ? wrapLabel(issuedAt, inner * 0.6, { size: 9, weight: weight.regular }, { maxLines: 2, minSize: 7 }).lines : []
 
   const metaPeriod = light ? colors.navy : colors.white
   const metaDate = light ? colors.textSecondary : colors.skyLight
@@ -99,7 +100,7 @@ export function CoverPage({
             style={{
               fontFamily,
               fontWeight: weight.extraBold,
-              fontSize: titleSize,
+              fontSize: titleFit.size,
               lineHeight: 1.1,
               color: colors.white,
               marginBottom: 12,

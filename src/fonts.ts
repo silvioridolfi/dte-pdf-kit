@@ -1,5 +1,5 @@
 import { Font } from '@react-pdf/renderer'
-import { fontFamily, weight } from './tokens.js'
+import { fontFamily, fontFamilyTabular, weight } from './tokens.js'
 import {
   ENCODE_SANS_LIGHT_DATA_URL,
   ENCODE_SANS_REGULAR_DATA_URL,
@@ -7,6 +7,12 @@ import {
   ENCODE_SANS_SEMI_BOLD_DATA_URL,
   ENCODE_SANS_BOLD_DATA_URL,
   ENCODE_SANS_EXTRA_BOLD_DATA_URL,
+  ENCODE_SANS_TABULAR_LIGHT_DATA_URL,
+  ENCODE_SANS_TABULAR_REGULAR_DATA_URL,
+  ENCODE_SANS_TABULAR_MEDIUM_DATA_URL,
+  ENCODE_SANS_TABULAR_SEMI_BOLD_DATA_URL,
+  ENCODE_SANS_TABULAR_BOLD_DATA_URL,
+  ENCODE_SANS_TABULAR_EXTRA_BOLD_DATA_URL,
 } from './generated-assets.js'
 
 let registered = false
@@ -40,6 +46,20 @@ export function ensureFontsRegistered() {
       { src: ENCODE_SANS_SEMI_BOLD_DATA_URL, fontWeight: weight.semiBold },
       { src: ENCODE_SANS_BOLD_DATA_URL, fontWeight: weight.bold },
       { src: ENCODE_SANS_EXTRA_BOLD_DATA_URL, fontWeight: weight.extraBold },
+    ],
+  })
+
+  // Cifras tabulares (solo dígitos y signos de números) para los textos
+  // que son un número -- ver `fontFor`.
+  Font.register({
+    family: fontFamilyTabular,
+    fonts: [
+      { src: ENCODE_SANS_TABULAR_LIGHT_DATA_URL, fontWeight: weight.light },
+      { src: ENCODE_SANS_TABULAR_REGULAR_DATA_URL, fontWeight: weight.regular },
+      { src: ENCODE_SANS_TABULAR_MEDIUM_DATA_URL, fontWeight: weight.medium },
+      { src: ENCODE_SANS_TABULAR_SEMI_BOLD_DATA_URL, fontWeight: weight.semiBold },
+      { src: ENCODE_SANS_TABULAR_BOLD_DATA_URL, fontWeight: weight.bold },
+      { src: ENCODE_SANS_TABULAR_EXTRA_BOLD_DATA_URL, fontWeight: weight.extraBold },
     ],
   })
 

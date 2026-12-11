@@ -296,10 +296,17 @@ KpiCard({
   variant?: 'navy' | 'magenta' | 'teal' | 'oro' | 'plata' | 'bronce', // default 'navy'
   progress?: number,              // 0-100, si se quiere la barra
   progressVariant?: 'navy' | 'magenta' | 'teal',
-  detail?: string,                // línea chica debajo del label, envuelve 2 líneas y trunca
-  orientation?: 'portrait' | 'landscape', // default 'portrait' -- para estimar el ancho real de `detail`
+  detail?: string,                // línea chica debajo del label; envuelve o achica, nunca "…"
+  trend?: { value: number, label?: string }, // ▲ +12 % vs 2025 (verde), ▼ -8,5 % (rojo), — 0 % (gris)
+  sparkline?: number[],           // línea mínima de la serie, al lado del número (o en su fila si no entra)
+  orientation?: 'portrait' | 'landscape', // default: la de la PdfPage que la contiene
 })
 ```
+
+`value` numérico se formatea en es-AR (`1.861`) y, como todo número
+del kit, se dibuja con cifras tabulares. `trend` dibuja la flecha como
+forma vectorial (Encode Sans no tiene ▲▼); el verde del texto es el
+token `colors.successText` (4,99:1 sobre `cardBg`), no `success`.
 
 `KpiGrid` estira todas las tarjetas de una misma fila (la que envuelve
 `flexWrap`) a la altura de la más alta -- es el `alignItems: 'stretch'`
@@ -348,13 +355,28 @@ DataTable<T>({
     header: string
     width: number | string        // pt, o string en "%"
     align?: 'left' | 'center' | 'right'
+    numeric?: boolean             // alinea a la derecha (encabezado incluido)
     render: (row: T) => ReactNode
   }[],
   rows: T[],
   keyFor: (row: T) => string,
   density?: 'default' | 'compact',   // default 'compact'
+  groupBy?: (row: T) => string,      // filas CONSECUTIVAS con la misma clave -> fila de encabezado de grupo
+  groupLabel?: (key: string, rows: T[]) => string,
+  subtotal?: (rows: T[], key: string) => Record<string, ReactNode>, // { [column.key]: contenido }
+  minRowsAtStart?: number,           // default 2
+  minRowsAtEnd?: number,             // default 2
 })
 ```
+
+**Sin filas huérfanas.** Las primeras `minRowsAtStart` filas (con su
+encabezado de grupo) y las últimas `minRowsAtEnd` (con su subtotal) se
+pegan: la tabla arranca bajo su título si entran, y si no pasa entera a
+la hoja siguiente; la última hoja nunca queda con una fila suelta, y un
+encabezado de grupo nunca queda al pie sin su primera fila. Además,
+`SectionTitle` no queda solo al pie de una hoja (necesita ~48pt de
+contenido debajo). Con `groupBy`, la fila de subtotal lleva "Subtotal" en
+la primera columna sin contenido propio.
 
 `density="compact"` es el valor por defecto desde que existe el
 gutter entre columnas -- filas más bajas que compensan el espacio
@@ -395,8 +417,9 @@ Celdas especiales para usar en el `render` de una columna de
 Todos dibujados a mano con primitivas de SVG -- `@react-pdf/renderer`
 no trae un componente de gráficos. Comparten reglas: series como
 `{ key, label, color? }` (color de `chartColor(índice)` si no viene),
-números formateados con `toLocaleString('es-AR')` (enteros si toda la
-serie es entera) salvo que se pase `format`, `emptyText` ("Sin datos"
+números formateados con `formatNumber` (es-AR con separador de miles
+también en 4 dígitos -- `1.861`, a diferencia de `Intl`; enteros si
+toda la serie es entera) salvo que se pase `format`, `emptyText` ("Sin datos"
 por defecto) cuando no hay datos o todos los valores son 0, y un ancho
 resuelto con esta prioridad: `width` explícito > ancho interior de un
 `ChartCard` que los contenga > ancho útil de página según
@@ -530,7 +553,8 @@ ChartCard({
   title?: string,
   children: ReactNode,
   size?: 'full' | 'half',          // default 'full'
-  orientation?: 'portrait' | 'landscape', // default 'portrait'
+  orientation?: 'portrait' | 'landscape', // default: la de la PdfPage que la contiene
+  insight?: string,                // frase de lectura debajo del gráfico (ver `Insight`)
 })
 
 ChartGrid({ children: ReactNode })
@@ -623,6 +647,50 @@ wrap de Yoga dentro de un contenedor de ancho fijo tiene su propio
 margen interno de hasta ~3% del ancho del texto -- `textWidth` siempre
 sobrestima en el sentido seguro (trunca un poco antes de lo
 estrictamente necesario, nunca se desborda).
+
+#### `DonutChart`, `RankedBars`, `HeatGrid`, `ProgressRing`
+
+Gráficos nuevos de v0.7.0. Mismas reglas comunes (`width`/`orientation`/
+`size`, `format`, `emptyText`, ancho del `ChartCard` que los contenga);
+ningún rótulo se corta con "…" y ninguno depende solo del color.
+
+```ts
+DonutChart({ slices: { label, value, color? }[], centerValue?, centerLabel?, format?, emptyText? })
+// dona + leyenda con valor y porcentaje; en el centro, el total
+
+RankedBars({ items: { label, value, detail? }[], maxItems?, highlightFirst?, format?, emptyText? })
+// ranking ordenado de mayor a menor, primera fila en magenta (alternativa a un mapa)
+
+HeatGrid({ rows: string[], columns: string[], values: (number | null)[][], color?, cellHeight?, format?, emptyText? })
+// matriz de calor con el valor impreso en cada celda; null = sin dato
+
+ProgressRing({ value, max?, label?, size?, color? })
+// anillo de avance con el % en el centro
+```
+
+`ChartCard size="full"` ocupa todo el ancho útil, también en una hoja
+apaisada: la orientación se hereda de la `PdfPage` (antes el default era
+`'portrait'` y dos `size="half"` dejaban vacío el costado derecho).
+
+### `HighlightList`, `Insight` e íconos
+
+```ts
+HighlightList({ items: { text: string, number?: string | number, icon?: IconName }[] })  // 3 a 5 (hasta 6) frases destacadas
+Insight({ children: string, accent?: 'magenta' | 'navy' | 'teal' })   // nota de lectura con regla de color
+Icon({ name: IconName, size?, color? }) / IconBadge(...)               // IconName = 'chart' | 'calendar' | 'place' | 'people' | 'gear'
+Sparkline({ values: number[], width, height, color? })
+```
+
+### Números es-AR y cifras tabulares
+
+`formatNumber`/`formatPercent` (en `numbers.ts`) agrupan SIEMPRE con
+punto (`1.861`) y usan coma decimal. Todo texto que sea solo un número
+(`"1.861"`, `"12 %"`) se dibuja con **Encode Sans Tabular**, un
+subconjunto derivado de Encode Sans (mismas formas, cifras de ancho
+fijo, `scripts/make-tabular-fonts.py`) para que las columnas de números
+se alineen; `pdffonts` sigue mostrando solo Encode Sans. Las etiquetas
+de ejes/valores dentro de los SVG de los gráficos siguen en cifras
+proporcionales.
 
 ### Números seguros (`numbers.ts`)
 

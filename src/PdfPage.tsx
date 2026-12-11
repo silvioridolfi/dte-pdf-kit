@@ -3,6 +3,7 @@ import { Page, View, Text, Image, Svg, Rect, StyleSheet } from '@react-pdf/rende
 import { ensureFontsRegistered } from './fonts.js'
 import { FOOTER_LOGO_RATIO, colors, contentWidth, fontFamily, header, footer, pageMargins, weight } from './tokens.js'
 import { BrandGradientDef } from './gradient.js'
+import { getOrientationContext } from './chart-common.js'
 import {
   FOOTER_LOGO_DATA_URL,
   HEADER_BAND_LANDSCAPE_DATA_URL,
@@ -305,6 +306,7 @@ export function PdfPage({
   const logoWidth = footer.logoHeight * FOOTER_LOGO_RATIO
   const bandDataUrl = orientation === 'landscape' ? HEADER_BAND_LANDSCAPE_DATA_URL : HEADER_BAND_PORTRAIT_DATA_URL
   const isCompact = headerMode === 'firstPageOnlyCompact'
+  const OrientationContext = getOrientationContext()
   const usesCompactTop = headerMode === 'afterFirstPage' || headerMode === 'firstPageOnly'
 
   return (
@@ -339,7 +341,7 @@ export function PdfPage({
         </>
       )}
 
-      {children}
+      {OrientationContext ? <OrientationContext.Provider value={orientation}>{children}</OrientationContext.Provider> : children}
 
       <Footer logoWidth={logoWidth} footerText={footerText} />
     </Page>

@@ -84,6 +84,9 @@ export const colors = {
   // asistencia) -- no es parte de la paleta de marca del DTE pero vive
   // acá igual para que ningún informe lo hardcodee por su cuenta.
   success: '#1F9D5A',
+  // Verde para TEXTO (4,99:1 sobre cardBg; `success` da 3,23:1 -- sirve para
+  // rellenos y formas, no para leer).
+  successText: '#157A44',
   successBg: '#E3F6EA',
   warning: '#F97316',
   warningBg: '#FFF1E0',
@@ -94,6 +97,12 @@ export const colors = {
 } as const
 
 export const fontFamily = 'Encode Sans'
+
+/** Variante de Encode Sans con las cifras tabulares (todas del mismo
+ * ancho) para los textos numéricos -- ver `fontFor` en numbers.ts y
+ * scripts/make-tabular-fonts.py. Solo trae cifras y signos de números:
+ * nunca se usa para texto que no sea un número. */
+export const fontFamilyTabular = 'Encode Sans Tabular'
 
 export const weight = {
   light: 300,

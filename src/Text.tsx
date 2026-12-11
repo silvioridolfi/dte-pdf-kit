@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Text as PdfText, View } from '@react-pdf/renderer'
 import type { Style } from '@react-pdf/types'
 import { fontFamily } from './tokens.js'
+import { fontFor, formatNumber } from './numbers.js'
 
 type TextStyle = Style | Style[]
 
@@ -22,11 +23,16 @@ type TextStyle = Style | Style[]
  * para cuando el contenido es justo un párrafo con saltos de línea.
  */
 export function Text({ children, style }: { children: ReactNode; style?: TextStyle }) {
-  if (typeof children === 'string' && children.includes('\n')) {
+  // Un número (`number`) se formatea en es-AR (`1.861`); un texto que es
+  // un número (`"1.861"`, `"12 %"`) se dibuja con las cifras tabulares,
+  // así las columnas de números quedan alineadas. Ver `fontFor`.
+  const content = typeof children === 'number' ? formatNumber(children) : children
+
+  if (typeof content === 'string' && content.includes('\n')) {
     return (
       <View>
-        {children.split('\n').map((line, i) => (
-          <PdfText key={i} style={[{ fontFamily }, style]}>
+        {content.split('\n').map((line, i) => (
+          <PdfText key={i} style={[{ fontFamily }, style, { fontFamily: fontFor(line) }]}>
             {line || ' '}
           </PdfText>
         ))}
@@ -34,7 +40,7 @@ export function Text({ children, style }: { children: ReactNode; style?: TextSty
     )
   }
 
-  return <PdfText style={[{ fontFamily }, style]}>{children}</PdfText>
+  return <PdfText style={[{ fontFamily }, style, { fontFamily: fontFor(content) }]}>{content}</PdfText>
 }
 
 export const MultilineText = Text

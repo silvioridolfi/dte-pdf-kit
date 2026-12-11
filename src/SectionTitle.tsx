@@ -11,11 +11,12 @@ const styles = StyleSheet.create({
   heading: { fontFamily, fontWeight: weight.bold, fontSize: 11.5, color: colors.navy },
 })
 
-/** H2 de sección, con la barrita vertical del degradé de marca del DTE
+/** H2 de sección (nunca queda solo al pie de una hoja: se pasa a la
+ * siguiente si no hay lugar para ~48pt de contenido debajo), con la barrita vertical del degradé de marca del DTE
  * a la izquierda que distingue a los informes armados con este kit. */
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <View style={styles.row} wrap={false}>
+    <View style={styles.row} wrap={false} minPresenceAhead={48}>
       <Svg width={BAR_WIDTH} height={BAR_HEIGHT}>
         <BrandGradientDef id="sectionBarGrad" width={BAR_WIDTH} height={BAR_HEIGHT} />
         <Rect x={0} y={0} width={BAR_WIDTH} height={BAR_HEIGHT} rx={1.2} fill="url(#sectionBarGrad)" />

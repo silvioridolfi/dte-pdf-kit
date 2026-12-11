@@ -2,7 +2,8 @@ import { View, Svg, G, Rect, Circle, Text as PdfText } from '@react-pdf/renderer
 import { colors, contentWidth, fontFamily, weight } from './tokens.js'
 import { displayValue, fitFontSize } from './presentation.js'
 import { toSafeNumber } from './numbers.js'
-import { wrapText } from './text-metrics.js'
+import { wrapLabel } from './text-metrics.js'
+import { fontFor } from './numbers.js'
 
 export type TimelinePoint = { label: string; value: number }
 
@@ -46,7 +47,7 @@ export function Timeline({
             <View key={i} style={{ width: colWidth, alignItems: 'center' }}>
               <PdfText
                 style={{
-                  fontFamily,
+                  fontFamily: fontFor(text),
                   fontWeight: i === maxIndex ? weight.extraBold : weight.bold,
                   fontSize: fitFontSize(text, colWidth - 2, [12, 10, 8.5, 7], weight.bold),
                   color: i === maxIndex ? colors.magenta : v === 0 ? colors.textMuted : colors.navy,
@@ -86,10 +87,11 @@ export function Timeline({
 
       <View style={{ flexDirection: 'row' }}>
         {data.map((d, i) => {
-          const label = wrapText(d.label || ' ', colWidth - 2, { size: 7, weight: weight.medium }, 1).lines[0] ?? ''
+          const fit = wrapLabel(d.label || ' ', colWidth - 2, { size: 7, weight: weight.medium }, { maxLines: 1, minSize: 5 })
+          const label = fit.lines.join('\n')
           return (
             <View key={i} style={{ width: colWidth, alignItems: 'center' }}>
-              <PdfText style={{ fontFamily, fontWeight: weight.medium, fontSize: 7, color: colors.textSecondary }}>
+              <PdfText style={{ fontFamily, fontWeight: weight.medium, fontSize: fit.size, color: colors.textSecondary, textAlign: 'center' }}>
                 {label}
               </PdfText>
             </View>

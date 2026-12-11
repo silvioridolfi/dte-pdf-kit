@@ -1,7 +1,8 @@
 import { View } from '@react-pdf/renderer'
 import { colors, fontFamily, presentation, weight } from './tokens.js'
 import { Text } from './Text.js'
-import { wrapText } from './text-metrics.js'
+import { wrapLabel } from './text-metrics.js'
+import { fontFor } from './numbers.js'
 import {
   FullPage,
   displayValue,
@@ -52,8 +53,9 @@ export function BigNumbersPage({
   const rows: BigFigure[][] = []
   for (let i = 0; i < n; i += cols) rows.push(shown.slice(i, i + cols))
 
-  const titleLines = wrapText(title, inner * 0.8, { size: 26, weight: weight.extraBold }, 2).lines
-  const subtitleLines = subtitle ? wrapText(subtitle, inner * 0.8, { size: 11, weight: weight.medium }, 2).lines : []
+  const titleFit = wrapLabel(title, inner * 0.8, { size: 26, weight: weight.extraBold }, { maxLines: 2, minSize: 16 })
+  const titleLines = titleFit.lines
+  const subtitleLines = subtitle ? wrapLabel(subtitle, inner * 0.8, { size: 11, weight: weight.medium }, { maxLines: 2, minSize: 8 }).lines : []
   const bandInnerHeight = height * bandRatio - P - P * 0.6
 
   const valueColor = light ? colors.navy : colors.white
@@ -63,7 +65,7 @@ export function BigNumbersPage({
   return (
     <FullPage orientation={orientation} variant={variant} bandRatio={bandRatio}>
       <View style={light ? { height: bandInnerHeight, justifyContent: 'flex-end' } : undefined}>
-        <Text style={{ fontFamily, fontWeight: weight.extraBold, fontSize: 26, lineHeight: 1.15, color: colors.white }}>
+        <Text style={{ fontFamily, fontWeight: weight.extraBold, fontSize: titleFit.size, lineHeight: 1.15, color: colors.white }}>
           {titleLines.join('\n')}
         </Text>
         {subtitleLines.length > 0 && (
@@ -79,12 +81,13 @@ export function BigNumbersPage({
             {row.map((f, fi) => {
               const value = displayValue(f.value)
               const size = fitFontSize(value, colWidth, FIGURE_SIZES, weight.extraBold)
-              const labelLines = wrapText(f.label, colWidth, { size: 11, weight: weight.medium }, 2).lines
+              const labelFit = wrapLabel(f.label, colWidth, { size: 11, weight: weight.medium }, { maxLines: 2, minSize: 8 })
+              const labelLines = labelFit.lines
               return (
                 <View key={fi} style={{ width: colWidth }}>
-                  <Text style={{ fontFamily, fontWeight: weight.extraBold, fontSize: size, lineHeight: 1.1, color: valueColor }}>{value}</Text>
+                  <Text style={{ fontFamily: fontFor(value), fontWeight: weight.extraBold, fontSize: size, lineHeight: 1.1, color: valueColor }}>{value}</Text>
                   <View style={{ width: 28, height: 2, backgroundColor: ruleColor, marginTop: 6, marginBottom: 6 }} />
-                  <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 11, lineHeight: 1.25, color: labelColor }}>
+                  <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: labelFit.size, lineHeight: 1.25, color: labelColor }}>
                     {labelLines.join('\n')}
                   </Text>
                 </View>

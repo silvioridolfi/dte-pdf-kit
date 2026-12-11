@@ -33,6 +33,15 @@ const FONT_WEIGHT_FILES = [
   ['EXTRA_BOLD', 'EncodeSans-ExtraBold.ttf'],
 ]
 
+const TABULAR_FONT_FILES = [
+  ['LIGHT', 'EncodeSansTabular-Light.ttf'],
+  ['REGULAR', 'EncodeSansTabular-Regular.ttf'],
+  ['MEDIUM', 'EncodeSansTabular-Medium.ttf'],
+  ['SEMI_BOLD', 'EncodeSansTabular-SemiBold.ttf'],
+  ['BOLD', 'EncodeSansTabular-Bold.ttf'],
+  ['EXTRA_BOLD', 'EncodeSansTabular-ExtraBold.ttf'],
+]
+
 const lines = [
   '// Generado por scripts/build-assets.mjs a partir de assets/ -- NO EDITAR A MANO.',
   '// Para cambiar una fuente o el logo: reemplazar el binario en assets/ y correr',
@@ -45,6 +54,10 @@ const lines = [
 // y el .d.ts generado termina pesando lo mismo que los binarios.
 for (const [name, file] of FONT_WEIGHT_FILES) {
   lines.push(`export const ENCODE_SANS_${name}_DATA_URL: string = '${toDataUrl(`assets/fonts/${file}`, 'font/ttf')}'`)
+}
+
+for (const [name, file] of TABULAR_FONT_FILES) {
+  lines.push(`export const ENCODE_SANS_TABULAR_${name}_DATA_URL: string = '${toDataUrl(`assets/fonts/${file}`, 'font/ttf')}'`)
 }
 
 lines.push(`export const FOOTER_LOGO_DATA_URL: string = '${toDataUrl('assets/footer-pba.png', 'image/png')}'`)

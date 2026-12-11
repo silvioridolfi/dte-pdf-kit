@@ -2,7 +2,8 @@ import { View, Svg, Rect, Text as PdfText } from '@react-pdf/renderer'
 import { colors, contentWidth, fontFamily, mm, presentation, weight } from './tokens.js'
 import { BrandGradientDef } from './gradient.js'
 import { Text } from './Text.js'
-import { wrapText } from './text-metrics.js'
+import { wrapLabel } from './text-metrics.js'
+import { fontFor } from './numbers.js'
 import { LogoChip, displayValue, fitFontSize, logoChip, type PresentationVariant } from './presentation.js'
 
 export type OpenerCard = {
@@ -16,8 +17,6 @@ const MAX_CARDS = 6
 const NUMBER_WIDTH = mm(26)
 const BAND_PADDING_X = mm(7)
 const BAND_PADDING_Y = mm(6)
-const TITLE_LINE = presentation.displaySize.sectionTitle * 1.15
-const DESC_LINE = 9.5 * 1.3
 /** Cuánto del alto de las tarjetas "se mete" bajo el degradé de la banda. */
 const CARD_OVERLAP = mm(8)
 const CARD_VALUE_SIZES = [presentation.displaySize.card, 20, 17, 14, 12]
@@ -61,9 +60,13 @@ export function SectionOpener({
   const n = shown.length
 
   const textWidth = cw - 2 * BAND_PADDING_X - NUMBER_WIDTH - 16 - (logo ? logoChip.width + 16 : 0)
-  const titleLines = wrapText(titulo, textWidth, { size: presentation.displaySize.sectionTitle, weight: weight.extraBold }, 2).lines
-  const descLines = descripcion ? wrapText(descripcion, textWidth, { size: 9.5, weight: weight.regular }, 2).lines : []
-  const textHeight = titleLines.length * TITLE_LINE + (descLines.length > 0 ? 4 + descLines.length * DESC_LINE : 0)
+  const titleFit = wrapLabel(titulo, textWidth, { size: presentation.displaySize.sectionTitle, weight: weight.extraBold }, { maxLines: 2, minSize: 13 })
+  const descFit = descripcion
+    ? wrapLabel(descripcion, textWidth, { size: 9.5, weight: weight.regular }, { maxLines: 2, minSize: 7.5 })
+    : { lines: [] as string[], size: 9.5 }
+  const titleLines = titleFit.lines
+  const descLines = descFit.lines
+  const textHeight = titleLines.length * titleFit.size * 1.15 + (descLines.length > 0 ? 4 + descLines.length * descFit.size * 1.3 : 0)
   const bandHeight = Math.max(mm(24), 2 * BAND_PADDING_Y + textHeight)
   const chipHeight = Math.min(logoChip.maxHeight, bandHeight - mm(8))
   const bgHeight = bandHeight + (n > 0 ? CARD_OVERLAP : 0)
@@ -100,7 +103,7 @@ export function SectionOpener({
         <PdfText
           style={{
             width: light ? NUMBER_WIDTH - 10 : NUMBER_WIDTH,
-            fontFamily,
+            fontFamily: fontFor(numeroText),
             fontWeight: weight.extraBold,
             fontSize: presentation.displaySize.sectionNumber,
             color: light ? colors.magenta : colors.white,
@@ -113,7 +116,7 @@ export function SectionOpener({
             style={{
               fontFamily,
               fontWeight: weight.extraBold,
-              fontSize: presentation.displaySize.sectionTitle,
+              fontSize: titleFit.size,
               lineHeight: 1.15,
               color: light ? colors.navy : colors.white,
             }}
@@ -126,7 +129,7 @@ export function SectionOpener({
                 style={{
                   fontFamily,
                   fontWeight: weight.regular,
-                  fontSize: 9.5,
+                  fontSize: descFit.size,
                   lineHeight: 1.3,
                   color: light ? colors.textSecondary : colors.skyLight,
                 }}
@@ -148,8 +151,12 @@ export function SectionOpener({
           {shown.map((card, i) => {
             const value = displayValue(card.value)
             const size = fitFontSize(value, cardInner, CARD_VALUE_SIZES, weight.extraBold)
-            const labelLines = wrapText(card.label, cardInner, { size: 8, weight: weight.medium }, 2).lines
-            const detailLines = card.detail ? wrapText(card.detail, cardInner, { size: 7, weight: weight.medium }, 2).lines : []
+            const labelFit = wrapLabel(card.label, cardInner, { size: 8, weight: weight.medium }, { maxLines: 2, minSize: 6.5 })
+            const detailFit = card.detail
+              ? wrapLabel(card.detail, cardInner, { size: 7, weight: weight.medium }, { maxLines: 2, minSize: 5.5 })
+              : { lines: [] as string[], size: 7 }
+            const labelLines = labelFit.lines
+            const detailLines = detailFit.lines
             return (
               <View
                 key={i}
@@ -162,12 +169,12 @@ export function SectionOpener({
                   padding: presentation.cardPadding,
                 }}
               >
-                <PdfText style={{ fontFamily, fontWeight: weight.extraBold, fontSize: size, lineHeight: 1.1, color: colors.navy }}>{value}</PdfText>
+                <PdfText style={{ fontFamily: fontFor(value), fontWeight: weight.extraBold, fontSize: size, lineHeight: 1.1, color: colors.navy }}>{value}</PdfText>
                 <View style={{ width: 16, height: 2, borderRadius: 1, backgroundColor: colors.magenta, marginTop: 4, marginBottom: 4 }} />
-                <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 8, lineHeight: 1.2, color: colors.text }}>{labelLines.join('\n')}</Text>
+                <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: labelFit.size, lineHeight: 1.2, color: colors.text }}>{labelLines.join('\n')}</Text>
                 {detailLines.length > 0 && (
                   <View style={{ marginTop: 3 }}>
-                    <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 7, lineHeight: 1.2, color: colors.textMuted }}>
+                    <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: detailFit.size, lineHeight: 1.2, color: colors.textMuted }}>
                       {detailLines.join('\n')}
                     </Text>
                   </View>
