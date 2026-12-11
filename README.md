@@ -648,6 +648,209 @@ vez por proceso y desactiva la hyphenation automática de
 `@react-pdf/renderer`. Se llama sola al importar `PdfPage` -- un
 reporte normal no necesita invocarla a mano.
 
+## Informe anual: piezas "estilo presentación"
+
+Siete piezas para que un informe largo (el informe anual del equipo)
+se vea como una presentación institucional -- portada, índice, una
+apertura por sección con cifras grandes, hoja de equipo, mes a mes y
+cierre -- y recién después las tablas de detalle. Todo con la
+identidad DTE (degradé de marca, Encode Sans, logos oficiales); no
+cambia ninguna pieza existente.
+
+**Dos tipos de pieza:**
+
+- **Hojas completas** (`CoverPage`, `BigNumbersPage`, `ClosingPage`):
+  son una `<Page>` A4 a sangre, sin márgenes ni pie. Van **directo
+  dentro de `<Document>`**, como hermanas de `PdfPage` -- no se meten
+  adentro de un `PdfPage`.
+- **Bloques** (`TableOfContents`, `SectionOpener`, `TeamCards`,
+  `Timeline`): van adentro de un `PdfPage` (con su pie institucional) y
+  siguen en la misma hoja con lo que venga después.
+
+Todas reciben `orientation` (`'landscape'` por defecto -- están
+pensadas para el informe apaisado -- o `'portrait'`) y calculan su
+ancho útil como las demás. Las cifras no numéricas (`NaN`, infinitos)
+se muestran como `0`, los textos largos se cortan con "…" en vez de
+desbordar y ninguna usa `\n` suelto en un `<Text>` (pasan por el
+`Text` del kit).
+
+**Variante liviana para imprimir.** Las hojas de degradé gastan tinta:
+`CoverPage`, `SectionOpener`, `BigNumbersPage` y `ClosingPage` aceptan
+`variant="light"` -- fondo blanco con la banda de degradé solo arriba
+(o, en `SectionOpener`, sin banda: barra fina de degradé, número y
+título en navy). Default: `variant="gradient"`.
+
+```tsx
+import { Document } from '@react-pdf/renderer'
+import {
+  PdfPage, SectionTitle, DataTable,
+  CoverPage, TableOfContents, BigNumbersPage, SectionOpener, TeamCards, Timeline, ClosingPage,
+} from 'dte-pdf-kit'
+
+<Document>
+  <CoverPage title="Informe anual del equipo territorial" subtitle="Región 1 · Informe anual 2026 · Equipo territorial"
+    period="Enero a diciembre de 2026" issuedAt="Emitido el 11 de diciembre de 2026" />
+  <PdfPage orientation="landscape" header="firstPageOnlyCompact" footerText="DTE · Informe anual 2026">
+    <TableOfContents items={[{ numero: 1, titulo: 'Clubes de Tecnología', hoja: 4 }]} />
+  </PdfPage>
+  <BigNumbersPage title="El año en números" figures={[{ value: '248', label: 'Acciones realizadas' }, /* … hasta 6 */]} />
+  <PdfPage orientation="landscape" header="firstPageOnlyCompact" footerText="DTE · Informe anual 2026">
+    <SectionOpener numero={1} titulo="Clubes de Tecnología" descripcion="Resumen de lo realizado en el año."
+      cards={[{ value: 12, label: 'Acciones', detail: '+3 respecto del año anterior' } /* … 3 a 5 */]} />
+    <SectionTitle>Detalle</SectionTitle>
+    <DataTable /* … */ />
+    <SectionTitle>Mes a mes</SectionTitle>
+    <Timeline data={[{ label: 'Ene', value: 4 } /* … 12 meses */]} />
+  </PdfPage>
+  <PdfPage orientation="landscape" header="firstPageOnlyCompact" footerText="DTE · Informe anual 2026">
+    <TeamCards members={[{ nombre: 'Ana Pérez', rol: 'Facilitadora territorial', stats: [{ label: 'Acciones', value: 12 }] }]} />
+  </PdfPage>
+  <ClosingPage title="Gracias" text="Texto breve de cierre." />
+</Document>
+```
+
+La hoja de cada sección en `TableOfContents` (`hoja`) la calcula quien
+arma el informe: `@react-pdf/renderer` solo le da a un `render` el
+número de la hoja *actual* (`pageNumber`/`totalPages`), no la de otro
+elemento, así que el kit no puede resolver la referencia solo.
+
+### `CoverPage`
+
+Portada: degradé a sangre, título grande (hasta 3 líneas), subtítulo,
+período y fecha de emisión, y el logo institucional en blanco (en
+`light`, el logo en colores abajo a la derecha). Sin número de hoja ni
+pie.
+
+```ts
+CoverPage({
+  title: string, subtitle?: string, period?: string, issuedAt?: string,
+  image?: string,            // data URL o ruta; tarjeta redondeada a la derecha (opcional)
+  variant?: 'gradient' | 'light', orientation?: 'landscape' | 'portrait',
+})
+```
+
+Sin `image` se ve completa igual (con los círculos translúcidos de
+adorno). Con `image`, el texto se angosta al 55% del ancho.
+
+| `variant="gradient"` | `variant="light"` |
+|---|---|
+| ![CoverPage](docs/screenshots/cover-landscape.png) | ![CoverPage light](docs/screenshots/cover-light-landscape.png) |
+
+### `TableOfContents`
+
+Lista numerada de secciones: número grande en magenta, título y
+`hoja N` a la derecha. Con más de 6 secciones en apaisado se parte en
+dos columnas (`columns` lo fuerza). Sin ítems no renderiza nada.
+
+```ts
+TableOfContents({
+  items: { numero: string | number, titulo: string, hoja: string | number }[],
+  title?: string,            // default 'Índice'
+  columns?: 1 | 2, orientation?: 'landscape' | 'portrait',
+})
+```
+
+![TableOfContents](docs/screenshots/table-of-contents-landscape.png)
+
+### `SectionOpener`
+
+Banda de degradé con el número (`01`), el título y una línea de
+descripción; debajo, de 3 a 5 tarjetas blancas redondeadas montadas
+sobre el borde de la banda, cada una con valor grande, rótulo y
+`detail`. Más de 6 tarjetas se ignoran; con 0 queda solo la banda. No
+parte en dos y no fuerza una hoja nueva: una tabla o un gráfico corto
+debajo entra en la misma hoja.
+
+```ts
+SectionOpener({
+  numero: string | number, titulo: string, descripcion?: string,
+  cards: { value: string | number, label: string, detail?: string }[],
+  variant?: 'gradient' | 'light', orientation?: 'landscape' | 'portrait',
+})
+```
+
+| `variant="gradient"` | `variant="light"` |
+|---|---|
+| ![SectionOpener](docs/screenshots/section-opener-landscape.png) | ![SectionOpener light](docs/screenshots/section-opener-light-landscape.png) |
+
+(Las dos capturas muestran también la tabla de detalle y el `Timeline`
+debajo de la apertura, en la misma hoja.)
+
+### `BigNumbersPage`
+
+Hoja de "El año en números": título y 4 a 6 cifras muy grandes con su
+rótulo (la cifra baja de tamaño sola si no entra en su columna).
+Apaisado: 4 en una fila o 3 + 3; vertical: 2 por fila.
+
+```ts
+BigNumbersPage({
+  title: string, subtitle?: string,
+  figures: { value: string | number, label: string }[],   // hasta 6
+  variant?: 'gradient' | 'light', orientation?: 'landscape' | 'portrait',
+})
+```
+
+| `variant="gradient"` | `variant="light"` |
+|---|---|
+| ![BigNumbersPage](docs/screenshots/big-numbers-landscape.png) | ![BigNumbersPage light](docs/screenshots/big-numbers-light-landscape.png) |
+
+### `TeamCards`
+
+Una tarjeta por persona: círculo con iniciales sobre el degradé de
+marca, nombre, rol y hasta 4 cifras chicas. Grilla de 4 por fila en
+apaisado (3 en vertical; `columns` lo cambia); entran 12 con 4 cifras
+en una hoja apaisada y, si hay más, la grilla sigue en la hoja
+siguiente (cada tarjeta es indivisible).
+
+```ts
+TeamCards({
+  members: { nombre: string, rol?: string, iniciales?: string,
+             stats?: { label: string, value: string | number }[] }[],
+  columns?: 3 | 4, orientation?: 'landscape' | 'portrait',
+})
+```
+
+![TeamCards](docs/screenshots/team-cards-landscape.png)
+
+### `Timeline`
+
+Tira horizontal "mes a mes": una columna por punto (pensada para 12),
+con la cantidad arriba, una barra proporcional sobre una línea de
+tiempo con un punto por mes y el rótulo abajo; el mayor valor va en
+magenta. Alternativa liviana al `ColumnChart` apilado. Valores
+negativos o no numéricos cuentan como 0; sin datos no renderiza nada.
+
+```ts
+Timeline({
+  data: { label: string, value: number }[],
+  showBars?: boolean,        // default true
+  orientation?: 'landscape' | 'portrait',
+})
+```
+
+(Se ve en la captura de `SectionOpener`, debajo de la tabla.)
+
+### `ClosingPage`
+
+Hoja de cierre: título grande ("Gracias" por defecto), texto breve
+opcional, hasta 4 líneas de contacto (`lines`) y el logo
+institucional. Sin pie.
+
+```ts
+ClosingPage({
+  title?: string, text?: string, lines?: string[],
+  variant?: 'gradient' | 'light', orientation?: 'landscape' | 'portrait',
+})
+```
+
+| `variant="gradient"` | `variant="light"` |
+|---|---|
+| ![ClosingPage](docs/screenshots/closing-landscape.png) | ![ClosingPage light](docs/screenshots/closing-light-landscape.png) |
+
+Las capturas salen del informe de ejemplo de los tests
+(`tests/fixtures/annual-report.tsx`, 9 hojas) y se regeneran con
+`node scripts/build-docs-screenshots.mjs`.
+
 ## Cómo agregar un reporte nuevo
 
 1. Armar el componente del reporte con un único `<PdfPage>` (o varios,

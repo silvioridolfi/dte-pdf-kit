@@ -4,6 +4,32 @@ Formato libre, en español rioplatense, un bloque por versión (tag en
 GitHub). No sigue semver estricto -- el paquete es de uso interno,
 instalado por SHA o tag fijo.
 
+## v0.6.0
+
+- Siete piezas nuevas para un informe anual "estilo presentación"
+  (pedido del equipo de la Agenda Territorial), todas con la identidad
+  DTE -- degradé de marca, Encode Sans, logos oficiales -- y sin
+  tocar ninguna pieza existente:
+  - `CoverPage`, `BigNumbersPage`, `ClosingPage`: hojas A4 a sangre,
+    sin márgenes ni pie. Son una `<Page>` propia: van directo dentro
+    de `<Document>`, no adentro de `PdfPage`.
+  - `TableOfContents`, `SectionOpener`, `TeamCards`, `Timeline`:
+    bloques que van adentro de un `PdfPage`. `SectionOpener` (banda
+    con número + título + descripción y de 3 a 5 tarjetas de cifras)
+    sigue en la misma hoja con una tabla o gráfico corto debajo.
+  - `variant="light"` en `CoverPage`, `SectionOpener`,
+    `BigNumbersPage` y `ClosingPage`: fondo blanco con banda de color
+    arriba, para imprimir con menos tinta.
+  - `TableOfContents` recibe la hoja de cada sección ya calculada:
+    `@react-pdf/renderer` no permite referenciar la hoja de otro
+    elemento desde un `render`.
+- Tokens nuevos: `presentation` (márgenes de hoja completa, radio y
+  padding de tarjetas, tamaños `display*` para cifras y títulos
+  grandes). Helpers exportados: `pageSize`, `fitFontSize`,
+  `displayValue`.
+- Capturas de cada pieza en `docs/screenshots/` y script
+  `scripts/build-docs-screenshots.mjs` para regenerarlas.
+
 ## v0.5.6
 
 - `PdfPage`: nuevo valor `header="firstPageOnlyCompact"` -- como

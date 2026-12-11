@@ -203,6 +203,36 @@ export const hero = {
 }
 
 /**
+ * Medidas de las piezas "estilo presentación" del informe anual
+ * (`CoverPage`, `TableOfContents`, `SectionOpener`, `BigNumbersPage`,
+ * `TeamCards`, `Timeline`, `ClosingPage`). Los tamaños `display*` son
+ * los de las cifras y títulos grandes -- más grandes que cualquier
+ * `type.*`, que está pensado para texto de lectura.
+ */
+export const presentation = {
+  /** Margen interno de las hojas a página completa (degradé a sangre). */
+  pagePadding: mm(18),
+  /** Radio de las tarjetas blancas redondeadas (aperturas, equipo). */
+  cardRadius: mm(3.5),
+  cardPadding: 9,
+  cardGap: 8,
+  /** Cuánto del alto de la hoja ocupa la banda de color de la variante
+   * `"light"` (fondo blanco con banda arriba), según la pieza. */
+  lightBandRatio: { cover: 0.62, bigNumbers: 0.26, closing: 0.45 },
+  /** Alto del logo institucional en portada/cierre. */
+  logoHeight: mm(12),
+  displaySize: {
+    cover: 38,
+    closing: 44,
+    figure: 40,
+    sectionNumber: 34,
+    sectionTitle: 20,
+    toc: 22,
+    card: 24,
+  },
+} as const
+
+/**
  * Ancho útil de la página (A4 menos los márgenes laterales) para una
  * orientación dada, en puntos. Es el mismo cálculo que usa `PdfPage`
  * para la banda del header fino -- cualquier componente que necesite
