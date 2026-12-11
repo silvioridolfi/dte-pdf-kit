@@ -4,6 +4,23 @@ Formato libre, en español rioplatense, un bloque por versión (tag en
 GitHub). No sigue semver estricto -- el paquete es de uso interno,
 instalado por SHA o tag fijo.
 
+## v0.7.1
+
+Puntos 5 a 7 del pedido del informe anual. Todo es opcional: sin los
+props nuevos, nada cambia.
+
+- **Tema `tech`** (`theme="tech"`) en portada, apertura, cifras, cierre,
+  anexo e índice, con su `variant="light"`; tokens `colors.tech*` y
+  `gradientTech`; `themeTokens`.
+- **Motivo vectorial** (`motif`: `dots`, `circuit`, `circles`, `none`)
+  en lugar de los círculos grandes.
+- **`SectionOpener icon`**, ficha de logo ancha (`logoFit="wide"`, 70 x
+  14 mm) y slot `logo` también en `BigNumbersPage` y `ClosingPage`.
+- **`AppendixOpener`** y **`TableOfContents`** con `nivel` 1/2/3 y anexos.
+- **`PdfPage runningHead`**: encabezado corrido de texto, sin barra.
+- Sigue pendiente (no pedido ahora): `TileMap`, `DataTable
+  collapseRepeated`, tema `tech` en `KpiCard`/`TeamCards`/`Timeline`.
+
 ## v0.7.0
 
 Pedido del informe anual "más tecnológico y profesional" (puntos 1 a 4).

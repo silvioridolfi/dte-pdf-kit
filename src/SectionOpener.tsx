@@ -4,7 +4,9 @@ import { BrandGradientDef } from './gradient.js'
 import { Text } from './Text.js'
 import { wrapLabel } from './text-metrics.js'
 import { fontFor } from './numbers.js'
-import { LogoChip, displayValue, fitFontSize, logoChip, type PresentationVariant } from './presentation.js'
+import { LogoChip, displayValue, fitFontSize, logoChipSize, themeTokens, type LogoFit, type PresentationTheme, type PresentationVariant } from './presentation.js'
+import { Motif, type PresentationMotif } from './motif.js'
+import { IconBadge, type IconName } from './icons.js'
 
 export type OpenerCard = {
   value: string | number
@@ -42,6 +44,10 @@ export function SectionOpener({
   descripcion,
   cards,
   logo,
+  logoFit = 'square',
+  icon,
+  theme = 'brand',
+  motif,
   variant = 'gradient',
   orientation = 'landscape',
 }: {
@@ -51,6 +57,13 @@ export function SectionOpener({
   cards: OpenerCard[]
   /** Logo de un programa (data URL o ruta): ficha blanca a la derecha de la banda. */
   logo?: string
+  /** `"wide"` para logos tipo banner (ficha de hasta 70 x 14 mm). */
+  logoFit?: LogoFit
+  /** Ícono de la sección (ver `IconName`), en un círculo a la derecha de la banda. */
+  icon?: IconName
+  theme?: PresentationTheme
+  /** Motivo de la banda: por defecto ninguno en `brand`, `dots` en `tech`. */
+  motif?: PresentationMotif
   variant?: PresentationVariant
   orientation?: 'portrait' | 'landscape'
 }) {
@@ -59,7 +72,10 @@ export function SectionOpener({
   const shown = cards.slice(0, MAX_CARDS)
   const n = shown.length
 
-  const textWidth = cw - 2 * BAND_PADDING_X - NUMBER_WIDTH - 16 - (logo ? logoChip.width + 16 : 0)
+  const t = themeTokens(theme)
+  const chip = logoChipSize(logoFit, cw * 0.34)
+  const ICON_SIZE = 34
+  const textWidth = cw - 2 * BAND_PADDING_X - NUMBER_WIDTH - 16 - (logo ? chip.width + 16 : 0) - (icon ? ICON_SIZE + 16 : 0)
   const titleFit = wrapLabel(titulo, textWidth, { size: presentation.displaySize.sectionTitle, weight: weight.extraBold }, { maxLines: 2, minSize: 13 })
   const descFit = descripcion
     ? wrapLabel(descripcion, textWidth, { size: 9.5, weight: weight.regular }, { maxLines: 2, minSize: 7.5 })
@@ -68,7 +84,7 @@ export function SectionOpener({
   const descLines = descFit.lines
   const textHeight = titleLines.length * titleFit.size * 1.15 + (descLines.length > 0 ? 4 + descLines.length * descFit.size * 1.3 : 0)
   const bandHeight = Math.max(mm(24), 2 * BAND_PADDING_Y + textHeight)
-  const chipHeight = Math.min(logoChip.maxHeight, bandHeight - mm(8))
+  const chipHeight = Math.min(chip.maxHeight, bandHeight - mm(8))
   const bgHeight = bandHeight + (n > 0 ? CARD_OVERLAP : 0)
 
   const cardWidth = n > 0 ? (cw - presentation.cardGap * (n - 1)) / n : 0
@@ -81,8 +97,9 @@ export function SectionOpener({
     <View wrap={false} style={{ position: 'relative', width: cw, marginBottom: 8 }}>
       {onColor && (
         <Svg width={cw} height={bgHeight} style={{ position: 'absolute', top: 0, left: 0 }}>
-          <BrandGradientDef id="sectionOpenerBg" width={cw} height={bgHeight} />
+          <BrandGradientDef id="sectionOpenerBg" width={cw} height={bgHeight} stops={t.gradient} />
           <Rect x={0} y={0} width={cw} height={bgHeight} rx={presentation.cardRadius} fill="url(#sectionOpenerBg)" />
+          <Motif motif={motif ?? (theme === 'tech' ? 'dots' : 'none')} width={cw} height={bandHeight} />
         </Svg>
       )}
 
@@ -96,7 +113,7 @@ export function SectionOpener({
       >
         {light && (
           <Svg width={3} height={bandHeight * 0.7} style={{ marginRight: 10 }}>
-            <BrandGradientDef id="sectionOpenerBar" width={3} height={bandHeight * 0.7} />
+            <BrandGradientDef id="sectionOpenerBar" width={3} height={bandHeight * 0.7} stops={t.gradient} />
             <Rect x={0} y={0} width={3} height={bandHeight * 0.7} rx={1.5} fill="url(#sectionOpenerBar)" />
           </Svg>
         )}
@@ -106,7 +123,7 @@ export function SectionOpener({
             fontFamily: fontFor(numeroText),
             fontWeight: weight.extraBold,
             fontSize: presentation.displaySize.sectionNumber,
-            color: light ? colors.magenta : colors.white,
+            color: light ? t.numberOnWhite : colors.white,
           }}
         >
           {numeroText}
@@ -131,7 +148,7 @@ export function SectionOpener({
                   fontWeight: weight.regular,
                   fontSize: descFit.size,
                   lineHeight: 1.3,
-                  color: light ? colors.textSecondary : colors.skyLight,
+                  color: light ? colors.textSecondary : t.subOnDark,
                 }}
               >
                 {descLines.join('\n')}
@@ -139,9 +156,10 @@ export function SectionOpener({
             </View>
           )}
         </View>
-        {logo && (
-          <View style={{ marginLeft: 'auto' }}>
-            <LogoChip src={logo} height={chipHeight} />
+        {(icon || logo) && (
+          <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            {icon && <IconBadge name={icon} size={ICON_SIZE} color={light ? colors.navy : theme === 'tech' ? colors.techNight : colors.navy} background={light ? colors.distritoBg : colors.white} />}
+            {logo && <LogoChip src={logo} height={chipHeight} fit={logoFit} width={chip.width} />}
           </View>
         )}
       </View>

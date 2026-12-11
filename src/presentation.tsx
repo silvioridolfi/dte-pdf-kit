@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react'
-import { Page, View, Svg, Rect, Circle, Image } from '@react-pdf/renderer'
+import { Page, View, Svg, Rect, Image } from '@react-pdf/renderer'
 import {
   A4_MM,
   FOOTER_LOGO_RATIO,
   HERO_LOGO_WHITE_RATIO,
   colors,
   fontFamily,
+  gradientBrand,
+  gradientTech,
   mm,
   presentation,
 } from './tokens.js'
+import { Motif, type PresentationMotif } from './motif.js'
 import { BrandGradientDef } from './gradient.js'
 import { FOOTER_LOGO_DATA_URL, HERO_LOGO_WHITE_DATA_URL } from './generated-assets.js'
 import { textWidth } from './text-metrics.js'
@@ -19,6 +22,36 @@ import { formatNumber, isNumericText } from './numbers.js'
  * imprimir con menos tinta. */
 export type PresentationVariant = 'gradient' | 'light'
 export type PresentationOrientation = 'portrait' | 'landscape'
+/** `"brand"` (default): degradé de marca del DTE. `"tech"`: azul noche,
+ * cian y violeta; el rosa solo como acento puntual. */
+export type PresentationTheme = 'brand' | 'tech'
+/** Proporción de la imagen de la ficha de logo: `"square"` (30 x 18 mm,
+ * default) o `"wide"` (70 x 14 mm, para logos tipo banner). */
+export type LogoFit = 'square' | 'wide'
+
+/** Colores y motivo por defecto de cada tema. `onDark`: acento y texto
+ * secundario sobre el degradé; `onWhite`: acento sobre fondo blanco
+ * (la variante `light` y las piezas que van dentro de `PdfPage`). */
+export function themeTokens(theme: PresentationTheme = 'brand') {
+  if (theme === 'tech') {
+    return {
+      gradient: gradientTech.stops,
+      accentOnDark: colors.techCyan,
+      subOnDark: colors.techCyanSoft,
+      accentOnWhite: colors.techCyanText,
+      numberOnWhite: colors.techVioletText,
+      defaultMotif: 'dots' as PresentationMotif,
+    }
+  }
+  return {
+    gradient: gradientBrand.stops,
+    accentOnDark: colors.skyLight,
+    subOnDark: colors.skyLight,
+    accentOnWhite: colors.magenta,
+    numberOnWhite: colors.magenta,
+    defaultMotif: 'circles' as PresentationMotif,
+  }
+}
 
 /** Tamaño de una hoja A4 en puntos, en la orientación pedida. */
 export function pageSize(orientation: PresentationOrientation): { width: number; height: number } {
@@ -70,13 +103,19 @@ export function FullPage({
   orientation,
   variant,
   bandRatio,
+  theme = 'brand',
+  motif,
   children,
 }: {
   orientation: PresentationOrientation
   variant: PresentationVariant
   bandRatio: number
+  theme?: PresentationTheme
+  /** Por defecto `circles` en `brand` y `dots` en `tech`. */
+  motif?: PresentationMotif
   children: ReactNode
 }) {
+  const t = themeTokens(theme)
   const { width, height } = pageSize(orientation)
   const bgHeight = variant === 'gradient' ? height : height * bandRatio
   // Ojo: el Svg no puede ser más alto que la hoja -- @react-pdf/renderer
@@ -89,10 +128,9 @@ export function FullPage({
   return (
     <Page size="A4" orientation={orientation} style={{ padding: 0, fontFamily, backgroundColor: colors.white }}>
       <Svg width={svgWidth} height={svgHeight} style={{ position: 'absolute', top: 0, left: 0 }}>
-        <BrandGradientDef id="presentationBg" width={svgWidth} height={svgHeight} />
+        <BrandGradientDef id="presentationBg" width={svgWidth} height={svgHeight} stops={t.gradient} />
         <Rect x={0} y={0} width={svgWidth} height={svgHeight} fill="url(#presentationBg)" />
-        <Circle cx={svgWidth * 0.93} cy={bgHeight * 0.2} r={bgHeight * 0.55} fill={colors.white} fillOpacity={0.06} />
-        <Circle cx={svgWidth * 0.78} cy={bgHeight * 1.02} r={bgHeight * 0.36} fill={colors.white} fillOpacity={0.05} />
+        <Motif motif={motif ?? t.defaultMotif} width={svgWidth} height={bgHeight} />
       </Svg>
       <View style={{ position: 'absolute', top: 0, left: 0, width, height, padding: presentation.pagePadding }}>
         {children}
@@ -106,8 +144,17 @@ export function AccentRule({ color, width = mm(22) }: { color: string; width?: n
   return <View style={{ width, height: 3, borderRadius: 1.5, backgroundColor: color }} />
 }
 
-/** Medidas de la ficha blanca donde van los logos de programa (`logo`). */
+/** Medidas de la ficha blanca donde van los logos de programa (`logo`)
+ * en su versión `square` (la de siempre). Para `wide` ver `logoChipSize`. */
 export const logoChip = { width: mm(30), maxHeight: mm(18), padding: 5 }
+
+/** Ancho y alto máximo de la ficha según `fit`. `maxWidth` (opcional)
+ * acota el ancho en hojas angostas, achicando el alto en proporción. */
+export function logoChipSize(fit: LogoFit = 'square', maxWidth?: number): { width: number; maxHeight: number } {
+  const base = presentation.logoChip[fit]
+  if (maxWidth === undefined || maxWidth >= base.width) return { width: base.width, maxHeight: base.maxHeight }
+  return { width: maxWidth, maxHeight: base.maxHeight * (maxWidth / base.width) }
+}
 
 /**
  * Ficha blanca redondeada con un logo adentro (data URL o ruta de una
@@ -117,11 +164,11 @@ export const logoChip = { width: mm(30), maxHeight: mm(18), padding: 5 }
  * así quien la usa puede reservarle lugar sin conocer la proporción
  * de la imagen; la imagen se ajusta adentro sin deformarse.
  */
-export function LogoChip({ src, height }: { src: string; height: number }) {
+export function LogoChip({ src, height, fit = 'square', width }: { src: string; height: number; fit?: LogoFit; width?: number }) {
   return (
     <View
       style={{
-        width: logoChip.width,
+        width: width ?? logoChipSize(fit).width,
         height,
         padding: logoChip.padding,
         backgroundColor: colors.white,

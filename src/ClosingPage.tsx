@@ -6,11 +6,17 @@ import {
   AccentRule,
   ColorLogo,
   FullPage,
+  LogoChip,
   WhiteLogo,
+  logoChipSize,
   pageSize,
+  themeTokens,
+  type LogoFit,
   type PresentationOrientation,
+  type PresentationTheme,
   type PresentationVariant,
 } from './presentation.js'
+import type { PresentationMotif } from './motif.js'
 
 /**
  * Hoja de cierre del informe: título grande ("Gracias"), un texto
@@ -23,12 +29,21 @@ export function ClosingPage({
   title = 'Gracias',
   text,
   lines,
+  logo,
+  logoFit = 'square',
+  theme = 'brand',
+  motif,
   variant = 'gradient',
   orientation = 'landscape',
 }: {
   title?: string
   text?: string
   lines?: string[]
+  /** Logo de un programa (data URL o ruta): ficha blanca abajo a la derecha. */
+  logo?: string
+  logoFit?: LogoFit
+  theme?: PresentationTheme
+  motif?: PresentationMotif
   variant?: PresentationVariant
   orientation?: PresentationOrientation
 }) {
@@ -36,6 +51,8 @@ export function ClosingPage({
   const P = presentation.pagePadding
   const inner = width - 2 * P
   const light = variant === 'light'
+  const t = themeTokens(theme)
+  const chip = logoChipSize(logoFit, inner * 0.4)
   const bandRatio = presentation.lightBandRatio.closing
   const textWidth = inner * 0.62
   const titleSize = presentation.displaySize.closing
@@ -51,7 +68,7 @@ export function ClosingPage({
       <Text style={{ fontFamily, fontWeight: weight.extraBold, fontSize: titleFit.size, lineHeight: 1.1, color: colors.white, marginBottom: 12 }}>
         {titleLines.join('\n')}
       </Text>
-      <AccentRule color={light ? colors.skyLight : colors.magenta} />
+      <AccentRule color={light ? t.accentOnDark : theme === 'tech' ? t.accentOnDark : colors.magenta} />
     </View>
   )
   const bodyBlock = (
@@ -71,7 +88,7 @@ export function ClosingPage({
       )}
       {contact.length > 0 && (
         <View style={{ marginTop: 10 }}>
-          <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 9, lineHeight: 1.4, color: light ? colors.textSecondary : colors.skyLight }}>
+          <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 9, lineHeight: 1.4, color: light ? colors.textSecondary : t.subOnDark }}>
             {contact.join('\n')}
           </Text>
         </View>
@@ -80,7 +97,7 @@ export function ClosingPage({
   )
 
   return (
-    <FullPage orientation={orientation} variant={variant} bandRatio={bandRatio}>
+    <FullPage orientation={orientation} variant={variant} bandRatio={bandRatio} theme={theme} motif={motif}>
       {light ? (
         <>
           <View style={{ height: bandInnerHeight, justifyContent: 'flex-end' }}>{titleBlock}</View>
@@ -93,6 +110,11 @@ export function ClosingPage({
         </View>
       )}
 
+      {logo && (
+        <View style={{ position: 'absolute', right: P, bottom: P }}>
+          <LogoChip src={logo} height={chip.maxHeight} fit={logoFit} width={chip.width} />
+        </View>
+      )}
       <View style={{ position: 'absolute', left: P, bottom: P }}>
         {light ? <ColorLogo height={presentation.logoHeight * 0.8} /> : <WhiteLogo height={presentation.logoHeight} />}
       </View>

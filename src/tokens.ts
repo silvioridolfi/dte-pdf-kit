@@ -67,6 +67,21 @@ export const colors = {
   // no tienen contraste suficiente para un texto en mayúsculas chico.
   skyLight: '#8FD6E5',
 
+  // Tema `tech` (v0.7.1): azul noche + cian, violeta de secundario; el
+  // rosa (`magenta`) queda solo como acento puntual. `techCyan` y
+  // `techCyanSoft` son para texto/líneas sobre el fondo noche;
+  // `techCyanText` y `techVioletText` para texto/líneas sobre blanco
+  // (la variante `light`) -- cada par con contraste >= 4,5:1 sobre su
+  // fondo (ver tests/themes.test.mjs).
+  techNightDeep: '#06182B',
+  techNight: '#0B2540',
+  techViolet: '#8B5CF6',
+  techVioletDeep: '#3B2F8F',
+  techCyan: '#22D3EE',
+  techCyanSoft: '#A5F3FC',
+  techCyanText: '#0E7490',
+  techVioletText: '#6D28D9',
+
   insigniaBg: '#E4EEF5',
   asistenciaPerfectaBg: '#FCE3EF',
 
@@ -228,6 +243,12 @@ export const presentation = {
   /** Cuánto del alto de la hoja ocupa la banda de color de la variante
    * `"light"` (fondo blanco con banda arriba), según la pieza. */
   lightBandRatio: { cover: 0.62, bigNumbers: 0.26, closing: 0.45 },
+  /** Fichas de logo (`logo`): `square` (30 x 18 mm, logos casi
+   * cuadrados) y `wide` (70 x 14 mm, banners tipo 1920 x 176). */
+  logoChip: {
+    square: { width: mm(30), maxHeight: mm(18) },
+    wide: { width: mm(70), maxHeight: mm(14) },
+  },
   /** Alto del logo institucional en portada/cierre. */
   logoHeight: mm(12),
   displaySize: {
@@ -269,6 +290,17 @@ export const gradientBrand = {
     { offset: 0, color: colors.navyDeep },
     { offset: 0.45, color: colors.navy },
     { offset: 1, color: colors.magenta },
+  ],
+} as const
+
+/** Degradé del tema `tech`: noche profunda -> noche -> violeta oscuro,
+ * mismo ángulo que el de marca. */
+export const gradientTech = {
+  angle: 135,
+  stops: [
+    { offset: 0, color: colors.techNightDeep },
+    { offset: 0.55, color: colors.techNight },
+    { offset: 1, color: colors.techVioletDeep },
   ],
 } as const
 

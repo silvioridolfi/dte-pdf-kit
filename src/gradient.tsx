@@ -12,12 +12,23 @@ import { gradientBrand, gradientLineCoords } from './tokens.js'
  * un `id` propio para no colisionar con otro degradé en la misma
  * página.
  */
-export function BrandGradientDef({ id, width, height }: { id: string; width: number; height: number }) {
+export function BrandGradientDef({
+  id,
+  width,
+  height,
+  stops = gradientBrand.stops,
+}: {
+  id: string
+  width: number
+  height: number
+  /** Otro degradé (ej. `gradientTech.stops`) con el mismo ángulo. */
+  stops?: readonly { offset: number; color: string }[]
+}) {
   const { x1, y1, x2, y2 } = gradientLineCoords(width, height)
   return (
     <Defs>
       <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={x1} y1={y1} x2={x2} y2={y2}>
-        {gradientBrand.stops.map((stop) => (
+        {stops.map((stop) => (
           <Stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />
         ))}
       </LinearGradient>

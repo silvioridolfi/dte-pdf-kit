@@ -5,12 +5,18 @@ import { wrapLabel } from './text-metrics.js'
 import { fontFor } from './numbers.js'
 import {
   FullPage,
+  LogoChip,
   displayValue,
   fitFontSize,
+  logoChipSize,
   pageSize,
+  themeTokens,
+  type LogoFit,
   type PresentationOrientation,
+  type PresentationTheme,
   type PresentationVariant,
 } from './presentation.js'
+import type { PresentationMotif } from './motif.js'
 
 export type BigFigure = { value: string | number; label: string }
 
@@ -30,12 +36,21 @@ export function BigNumbersPage({
   title,
   subtitle,
   figures,
+  logo,
+  logoFit = 'square',
+  theme = 'brand',
+  motif,
   variant = 'gradient',
   orientation = 'landscape',
 }: {
   title: string
   subtitle?: string
   figures: BigFigure[]
+  /** Logo de un programa (data URL o ruta): ficha blanca arriba a la derecha. */
+  logo?: string
+  logoFit?: LogoFit
+  theme?: PresentationTheme
+  motif?: PresentationMotif
   variant?: PresentationVariant
   orientation?: PresentationOrientation
 }) {
@@ -43,6 +58,9 @@ export function BigNumbersPage({
   const P = presentation.pagePadding
   const inner = width - 2 * P
   const light = variant === 'light'
+  const t = themeTokens(theme)
+  const chip = logoChipSize(logoFit, inner * 0.4)
+  const textMax = logo ? Math.min(inner * 0.8, inner - chip.width - 24) : inner * 0.8
   const bandRatio = presentation.lightBandRatio.bigNumbers
   const shown = figures.slice(0, MAX_FIGURES)
   const n = shown.length
@@ -53,24 +71,29 @@ export function BigNumbersPage({
   const rows: BigFigure[][] = []
   for (let i = 0; i < n; i += cols) rows.push(shown.slice(i, i + cols))
 
-  const titleFit = wrapLabel(title, inner * 0.8, { size: 26, weight: weight.extraBold }, { maxLines: 2, minSize: 16 })
+  const titleFit = wrapLabel(title, textMax, { size: 26, weight: weight.extraBold }, { maxLines: 2, minSize: 16 })
   const titleLines = titleFit.lines
-  const subtitleLines = subtitle ? wrapLabel(subtitle, inner * 0.8, { size: 11, weight: weight.medium }, { maxLines: 2, minSize: 8 }).lines : []
+  const subtitleLines = subtitle ? wrapLabel(subtitle, textMax, { size: 11, weight: weight.medium }, { maxLines: 2, minSize: 8 }).lines : []
   const bandInnerHeight = height * bandRatio - P - P * 0.6
 
   const valueColor = light ? colors.navy : colors.white
   const labelColor = light ? colors.text : colors.white
-  const ruleColor = light ? colors.magenta : colors.skyLight
+  const ruleColor = light ? t.accentOnWhite : t.accentOnDark
 
   return (
-    <FullPage orientation={orientation} variant={variant} bandRatio={bandRatio}>
+    <FullPage orientation={orientation} variant={variant} bandRatio={bandRatio} theme={theme} motif={motif}>
+      {logo && (
+        <View style={{ position: 'absolute', top: presentation.pagePadding, right: presentation.pagePadding }}>
+          <LogoChip src={logo} height={chip.maxHeight} fit={logoFit} width={chip.width} />
+        </View>
+      )}
       <View style={light ? { height: bandInnerHeight, justifyContent: 'flex-end' } : undefined}>
         <Text style={{ fontFamily, fontWeight: weight.extraBold, fontSize: titleFit.size, lineHeight: 1.15, color: colors.white }}>
           {titleLines.join('\n')}
         </Text>
         {subtitleLines.length > 0 && (
           <View style={{ marginTop: 5 }}>
-            <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 11, color: colors.skyLight }}>{subtitleLines.join('\n')}</Text>
+            <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 11, color: t.subOnDark }}>{subtitleLines.join('\n')}</Text>
           </View>
         )}
       </View>

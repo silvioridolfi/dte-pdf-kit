@@ -930,6 +930,37 @@ Las capturas salen del informe de ejemplo de los tests
 (`tests/fixtures/annual-report.tsx`, 9 hojas) y se regeneran con
 `node scripts/build-docs-screenshots.mjs`.
 
+### Tema `tech`, motivo, ícono, logos anchos, anexo e índice con niveles (v0.7.1)
+
+```tsx
+// Tema: azul noche + cian + violeta (el rosa solo como acento puntual).
+// Disponible en CoverPage, SectionOpener, BigNumbersPage, ClosingPage,
+// AppendixOpener y TableOfContents; con variant="light" queda la hoja
+// blanca con la banda en tech (mismas hojas que la versión de color).
+<CoverPage title="Informe anual 2026" theme="tech" motif="circuit" logo={peat} logoFit="wide" />
+
+<SectionOpener numero={1} titulo="Clubes de Tecnología" cards={cards} theme="tech" icon="chart" logo={peat} logoFit="wide" />
+
+<AppendixOpener letra="A" titulo="Detalle de acciones por distrito" descripcion="Tablas completas" />
+
+<TableOfContents items={[
+  { numero: 1, titulo: 'Clubes', hoja: 4 },
+  { nivel: 2, numero: '1.1', titulo: 'Detalle', hoja: 5 },
+  { nivel: 3, titulo: 'Tercer nivel', hoja: 6 },
+  { numero: 'A', titulo: 'Anexo', hoja: 20 },
+]} />
+
+<PdfPage header="firstPageOnlyCompact" runningHead="Clubes de Tecnología">…</PdfPage>
+```
+
+- **`theme?: 'brand' | 'tech'`** (default `brand`: nada cambia). Tokens nuevos en `colors`: `techNightDeep`, `techNight`, `techViolet`, `techVioletDeep`, `techCyan`, `techCyanSoft`, y para fondo blanco `techCyanText`/`techVioletText`; degradé `gradientTech`. `themeTokens(theme)` devuelve los colores y el motivo por defecto de cada tema. Cada par de texto/fondo tiene contraste >= 4,5:1. Las piezas que no llevan `theme` (`KpiCard`, `TeamCards`, `Timeline`, `ChartCard`…) conservan los colores de marca.
+- **`motif?: 'circles' | 'dots' | 'circuit' | 'none'`** en `CoverPage`, `BigNumbersPage`, `ClosingPage` y `SectionOpener`: por defecto `circles` en `brand` (como siempre) y `dots` en `tech`; en la banda de `SectionOpener`, ninguno en `brand`. Son vectores livianos (una `Path` los puntos, otra las líneas), determinísticos y muy sutiles.
+- **`icon?: IconName`** en `SectionOpener`: el ícono (chart, calendar, place, people, gear) en un círculo a la derecha de la banda, junto al `logo`.
+- **`logoFit?: 'square' | 'wide'`** + slot **`logo`** en `CoverPage`, `SectionOpener`, `BigNumbersPage` (arriba a la derecha), `ClosingPage` (abajo a la derecha) y `AppendixOpener`: `wide` es una ficha de 70 x 14 mm para logos tipo banner (1920 x 176); en hojas angostas se acota y se achica en proporción (`logoChipSize`). El título cede el lugar a la ficha.
+- **`AppendixOpener`**: apertura sobria de anexo, sin banda ni tarjetas (línea de degradé, "Anexo" + letra grande, título, descripción). No se parte y no queda solo al pie.
+- **`TableOfContents`**: cada ítem acepta `nivel` (1, 2 o 3) y `numero` opcional en los niveles 2 y 3; un anexo es un ítem de nivel 1 con `numero: 'A'`.
+- **`PdfPage runningHead`**: línea de 7pt en el margen superior de las hojas 2 en adelante (la hoja 1 no la lleva, ni siquiera tapada), sin barra. Solo con `header` `firstPageOnly`, `firstPageOnlyCompact` o `never`; con barra fina se ignora.
+
 ## Cómo agregar un reporte nuevo
 
 1. Armar el componente del reporte con un único `<PdfPage>` (o varios,

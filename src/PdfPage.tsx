@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { Page, View, Text, Image, Svg, Rect, StyleSheet } from '@react-pdf/renderer'
 import { ensureFontsRegistered } from './fonts.js'
-import { FOOTER_LOGO_RATIO, colors, contentWidth, fontFamily, header, footer, pageMargins, weight } from './tokens.js'
+import { FOOTER_LOGO_RATIO, colors, contentWidth, fontFamily, header, footer, mm, pageMargins, weight } from './tokens.js'
 import { BrandGradientDef } from './gradient.js'
+import { wrapLabel } from './text-metrics.js'
 import { getOrientationContext } from './chart-common.js'
 import {
   FOOTER_LOGO_DATA_URL,
@@ -210,6 +211,26 @@ function FirstPageTopSpacerCompact() {
 }
 
 /**
+ * Encabezado corrido de texto (`runningHead`): una línea de 7pt en el
+ * margen superior de las hojas 2+, sin barra. `render` devuelve `null`
+ * en la hoja 1 -- el texto no existe en ella, ni siquiera tapado.
+ */
+function RunningHead({ text, width }: { text: string; width: number }) {
+  const fit = wrapLabel(text, width, { size: 7, weight: weight.medium }, { maxLines: 1, minSize: 5.5 })
+  return (
+    <View
+      fixed
+      style={{ position: 'absolute', top: mm(5), left: pageMargins.side, width }}
+      render={({ pageNumber }) =>
+        pageNumber === 1 ? null : (
+          <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: fit.size, color: colors.textMuted }}>{fit.lines.join(' ')}</Text>
+        )
+      }
+    />
+  )
+}
+
+/**
  * Pie institucional. Sin `footerText`: logo centrado + numeración de
  * página (como siempre). Con `footerText` (informes armados con
  * `ReportHero`): texto a la izquierda, logo y numeración juntos a la
@@ -294,6 +315,7 @@ export function PdfPage({
   headerSubtitle = 'Prácticas Educativas en Ambientes de Trabajo',
   header: headerMode = 'always',
   footerText,
+  runningHead,
 }: {
   children: ReactNode
   orientation?: 'portrait' | 'landscape'
@@ -301,6 +323,11 @@ export function PdfPage({
   headerSubtitle?: string
   header?: 'always' | 'afterFirstPage' | 'never' | 'firstPageOnly' | 'firstPageOnlyCompact'
   footerText?: string
+  /** Línea fina de texto en el margen superior de las hojas 2 en adelante
+   * (sin barra ni banner), para ubicarse en las hojas de continuación.
+   * Solo con `header` `"firstPageOnly"`, `"firstPageOnlyCompact"` o
+   * `"never"` -- con barra fina ya hay encabezado. */
+  runningHead?: string
 }) {
   const bandWidth = contentWidth(orientation)
   const logoWidth = footer.logoHeight * FOOTER_LOGO_RATIO
@@ -339,6 +366,10 @@ export function PdfPage({
           />
           <ContinuationTopSpacer />
         </>
+      )}
+
+      {runningHead && (headerMode === 'firstPageOnly' || headerMode === 'firstPageOnlyCompact' || headerMode === 'never') && (
+        <RunningHead text={runningHead} width={bandWidth} />
       )}
 
       {OrientationContext ? <OrientationContext.Provider value={orientation}>{children}</OrientationContext.Provider> : children}

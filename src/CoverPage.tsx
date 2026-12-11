@@ -8,11 +8,15 @@ import {
   FullPage,
   LogoChip,
   WhiteLogo,
-  logoChip,
+  logoChipSize,
   pageSize,
+  themeTokens,
+  type LogoFit,
   type PresentationOrientation,
+  type PresentationTheme,
   type PresentationVariant,
 } from './presentation.js'
+import type { PresentationMotif } from './motif.js'
 
 /** Máximo de líneas del título (después trunca con "…"). */
 const TITLE_MAX_LINES = 3
@@ -36,6 +40,9 @@ export function CoverPage({
   issuedAt,
   image,
   logo,
+  logoFit = 'square',
+  theme = 'brand',
+  motif,
   variant = 'gradient',
   orientation = 'landscape',
 }: {
@@ -46,6 +53,12 @@ export function CoverPage({
   image?: string
   /** Logo de un programa (data URL o ruta): va en una ficha blanca arriba, junto al logo institucional. */
   logo?: string
+  /** `"wide"` para logos tipo banner (ficha de 70 x 14 mm). */
+  logoFit?: LogoFit
+  /** `"tech"`: azul noche + cian + violeta. */
+  theme?: PresentationTheme
+  /** Motivo de fondo -- por defecto `circles` (brand) / `dots` (tech). */
+  motif?: PresentationMotif
   variant?: PresentationVariant
   orientation?: PresentationOrientation
 }) {
@@ -53,6 +66,8 @@ export function CoverPage({
   const P = presentation.pagePadding
   const inner = width - 2 * P
   const light = variant === 'light'
+  const t = themeTokens(theme)
+  const chip = logoChipSize(logoFit, inner * 0.45)
   const bandRatio = presentation.lightBandRatio.cover
   const bandHeight = height * bandRatio
   const sectionAHeight = light ? bandHeight - P - P * 0.6 : (height - 2 * P) * 0.78
@@ -65,10 +80,10 @@ export function CoverPage({
   const dateLines = issuedAt ? wrapLabel(issuedAt, inner * 0.6, { size: 9, weight: weight.regular }, { maxLines: 2, minSize: 7 }).lines : []
 
   const metaPeriod = light ? colors.navy : colors.white
-  const metaDate = light ? colors.textSecondary : colors.skyLight
+  const metaDate = light ? colors.textSecondary : t.subOnDark
 
   return (
-    <FullPage orientation={orientation} variant={variant} bandRatio={bandRatio}>
+    <FullPage orientation={orientation} variant={variant} bandRatio={bandRatio} theme={theme} motif={motif}>
       {image && (
         <View
           style={{
@@ -88,11 +103,11 @@ export function CoverPage({
 
       <View style={{ height: sectionAHeight, justifyContent: light && !logo ? 'flex-end' : 'space-between' }}>
         {light ? (
-          logo ? <LogoChip src={logo} height={logoChip.maxHeight} /> : null
+          logo ? <LogoChip src={logo} height={chip.maxHeight} fit={logoFit} width={chip.width} /> : null
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
             <WhiteLogo height={presentation.logoHeight} />
-            {logo && <LogoChip src={logo} height={logoChip.maxHeight} />}
+            {logo && <LogoChip src={logo} height={chip.maxHeight} fit={logoFit} width={chip.width} />}
           </View>
         )}
         <View>
@@ -108,10 +123,10 @@ export function CoverPage({
           >
             {titleLines.join('\n')}
           </Text>
-          <AccentRule color={colors.skyLight} />
+          <AccentRule color={t.accentOnDark} />
           {subtitleLines.length > 0 && (
             <View style={{ marginTop: 12 }}>
-              <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 15, lineHeight: 1.25, color: colors.skyLight }}>
+              <Text style={{ fontFamily, fontWeight: weight.medium, fontSize: 15, lineHeight: 1.25, color: t.subOnDark }}>
                 {subtitleLines.join('\n')}
               </Text>
             </View>
