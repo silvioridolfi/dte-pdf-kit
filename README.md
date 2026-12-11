@@ -135,7 +135,7 @@ PdfPage({
   orientation?: 'portrait' | 'landscape',   // default 'portrait'
   headerTitle?: string,                      // default 'Dirección de Tecnología Educativa'
   headerSubtitle?: string,                   // default 'Prácticas Educativas en Ambientes de Trabajo'
-  header?: 'always' | 'afterFirstPage' | 'never' | 'firstPageOnly',   // default 'always'
+  header?: 'always' | 'afterFirstPage' | 'never' | 'firstPageOnly' | 'firstPageOnlyCompact',   // default 'always'
   footerText?: string,                       // sin default -- ver abajo
 })
 ```
@@ -161,6 +161,14 @@ el degradé, el logo ni la estructura.
   todas -- para un informe con `ReportHero` que no necesita la banda
   fina de continuación en absoluto (ni siquiera a partir de la hoja
   2), a diferencia de `"afterFirstPage"`.
+- `"firstPageOnlyCompact"`: igual que `"firstPageOnly"` (sin banda en
+  ninguna hoja) pero con márgenes más chicos para informes largos
+  (tablas de decenas de filas): la hoja 1 conserva 17mm arriba (aire
+  del banner de `ReportHero`), las hojas 2+ bajan a 10mm
+  (`pageMargins.continuationTopCompact`), y el margen inferior de
+  TODAS las hojas pasa de 28mm a 24mm (`pageMargins.bottomCompact`;
+  el pie ocupa 20mm, quedan 4mm de aire). Gana ~11mm por hoja.
+  `"firstPageOnly"` no cambia.
 
 `footerText` cambia el pie institucional: sin pasarlo, el pie queda
 como siempre (logo centrado + numeración). Con un valor, el pie pasa

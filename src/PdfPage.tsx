@@ -23,6 +23,13 @@ const styles = StyleSheet.create({
   pageFirstPageNoHeader: {
     paddingTop: pageMargins.firstPageTopNoHeader,
   },
+  pageCompact: {
+    paddingTop: pageMargins.continuationTopCompact,
+    paddingBottom: pageMargins.bottomCompact,
+  },
+  firstPageTopSpacerCompact: {
+    height: pageMargins.firstPageTopNoHeader - pageMargins.continuationTopCompact,
+  },
   continuationTopSpacer: {
     height: pageMargins.top - pageMargins.firstPageTopNoHeader,
   },
@@ -191,6 +198,17 @@ function ContinuationTopSpacer() {
 }
 
 /**
+ * Inverso de `ContinuationTopSpacer`, para `header="firstPageOnlyCompact"`:
+ * el padding de la página ya es el chico de las hojas 2+
+ * (`continuationTopCompact`), así que la hoja 1 repone la diferencia con
+ * `firstPageTopNoHeader` con un espacio al principio del flujo (no
+ * `fixed`: solo existe en la hoja 1, donde está el primer contenido).
+ */
+function FirstPageTopSpacerCompact() {
+  return <View style={styles.firstPageTopSpacerCompact} />
+}
+
+/**
  * Pie institucional. Sin `footerText`: logo centrado + numeración de
  * página (como siempre). Con `footerText` (informes armados con
  * `ReportHero`): texto a la izquierda, logo y numeración juntos a la
@@ -255,6 +273,13 @@ function Footer({ logoWidth, footerText }: { logoWidth: number; footerText?: str
  * SVG): en la página 1 no se renderiza nada -- ni el fondo ni el
  * texto quedan en el PDF, no es solo un tapado visual.
  *
+ * `"firstPageOnlyCompact"` es `"firstPageOnly"` con márgenes más chicos
+ * para informes largos: la hoja 1 conserva 17mm arriba (aire del banner
+ * de `ReportHero`), las hojas 2+ bajan a `continuationTopCompact`
+ * (10mm), y el margen inferior de TODAS las hojas pasa de 28mm a
+ * `bottomCompact` (24mm, 4mm sobre el logo del pie). `"firstPageOnly"`
+ * no cambia.
+ *
  * `footerText` (opcional) cambia el pie institucional: con un valor,
  * el pie pasa a ser texto a la izquierda + logo y numeración a la
  * derecha, para los informes armados con `ReportHero` (que ya no trae
@@ -273,20 +298,29 @@ export function PdfPage({
   orientation?: 'portrait' | 'landscape'
   headerTitle?: string
   headerSubtitle?: string
-  header?: 'always' | 'afterFirstPage' | 'never' | 'firstPageOnly'
+  header?: 'always' | 'afterFirstPage' | 'never' | 'firstPageOnly' | 'firstPageOnlyCompact'
   footerText?: string
 }) {
   const bandWidth = contentWidth(orientation)
   const logoWidth = footer.logoHeight * FOOTER_LOGO_RATIO
   const bandDataUrl = orientation === 'landscape' ? HEADER_BAND_LANDSCAPE_DATA_URL : HEADER_BAND_PORTRAIT_DATA_URL
+  const isCompact = headerMode === 'firstPageOnlyCompact'
   const usesCompactTop = headerMode === 'afterFirstPage' || headerMode === 'firstPageOnly'
 
   return (
     <Page
       size="A4"
       orientation={orientation}
-      style={usesCompactTop ? [styles.page, styles.pageFirstPageNoHeader] : styles.page}
+      style={
+        isCompact
+          ? [styles.page, styles.pageCompact]
+          : usesCompactTop
+            ? [styles.page, styles.pageFirstPageNoHeader]
+            : styles.page
+      }
     >
+      {isCompact && <FirstPageTopSpacerCompact />}
+
       {headerMode === 'always' && (
         <View style={styles.headerFixed} fixed>
           <HeaderBand bandWidth={bandWidth} title={headerTitle} subtitle={headerSubtitle} />

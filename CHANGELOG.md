@@ -4,6 +4,18 @@ Formato libre, en español rioplatense, un bloque por versión (tag en
 GitHub). No sigue semver estricto -- el paquete es de uso interno,
 instalado por SHA o tag fijo.
 
+## v0.5.6
+
+- `PdfPage`: nuevo valor `header="firstPageOnlyCompact"` -- como
+  `"firstPageOnly"` (sin barra en ninguna hoja) pero con margen
+  superior de 10mm en las hojas 2+ (`pageMargins.continuationTopCompact`)
+  y margen inferior de 24mm en TODAS las hojas
+  (`pageMargins.bottomCompact`, 4mm sobre el pie de 20mm). La hoja 1
+  conserva los 17mm de arriba (el eyebrow de `ReportHero` queda en la
+  misma posición que en v0.5.5). Gana ~11mm por hoja en informes
+  largos. Pedido por la Agenda Territorial. `"firstPageOnly"` y los
+  demás modos no cambian. Tokens nuevos en `src/tokens.ts`.
+
 ## v0.5.5
 
 - `PdfPage`: nuevo valor `header="firstPageOnly"` -- sin la barra

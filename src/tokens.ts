@@ -126,6 +126,15 @@ export const pageMargins = {
    * lo que sea el primer contenido) sube a 17mm. Las hojas 2 en
    * adelante siguen usando `top` (29mm), con la barra fina. */
   firstPageTopNoHeader: mm(17),
+  /** Margen superior de las hojas 2 en adelante con
+   * `header="firstPageOnlyCompact"` (sin barra en ninguna hoja, así que
+   * no hay nada que reservar): 10mm. La hoja 1 conserva
+   * `firstPageTopNoHeader` (17mm) por el aire del banner de `ReportHero`. */
+  continuationTopCompact: mm(10),
+  /** Margen inferior con `header="firstPageOnlyCompact"`, en TODAS las
+   * hojas: 24mm. El pie ocupa `footer.logoBottom + footer.logoHeight`
+   * (20mm), así que quedan 4mm entre el contenido y el logo. */
+  bottomCompact: mm(24),
 }
 
 export const header = {
